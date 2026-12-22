@@ -16,6 +16,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { COMPETITIONS, CRICSHEET_BASE } from './competitions.js';
+import { checkZip, download } from './download.js';
 import { parseMatch } from './parse.js';
 import { CompetitionAggregator } from './aggregate.js';
 import { buildLeaders } from './leaders.js';
@@ -48,25 +49,6 @@ function writeJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data));
 }
 
-async function download(url, dest) {
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'cricstats-site-builder (+https://github.com/patilamay/cricstats)' } });
-      if (res.status === 404) return false;
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = Buffer.from(await res.arrayBuffer());
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, buf);
-      return true;
-    } catch (err) {
-      log(`  download failed (${attempt}/4): ${err.message}`);
-      if (attempt === 4) throw err;
-      await new Promise((r) => setTimeout(r, attempt * 5000));
-    }
-  }
-  return false;
-}
-
 async function sourceDir(comp) {
   if (LOCAL) {
     const dir = path.join(path.resolve(LOCAL), comp.id);
@@ -75,7 +57,7 @@ async function sourceDir(comp) {
   const zipPath = path.join(CACHE, comp.zip);
   const dir = path.join(CACHE, comp.id);
   log(`downloading ${comp.zip}`);
-  const ok = await download(CRICSHEET_BASE + comp.zip, zipPath);
+  const ok = await download(CRICSHEET_BASE + comp.zip, zipPath, { check: checkZip, log });
   if (!ok) { log(`  ${comp.zip} not found on Cricsheet, skipping`); return null; }
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -122,7 +104,7 @@ async function loadWikiSources() {
   }
   const regFile = path.join(CACHE, 'people.csv');
   log('downloading Cricsheet player register');
-  await download('https://cricsheet.org/register/people.csv', regFile);
+  await download('https://cricsheet.org/register/people.csv', regFile, { log });
   const register = parseRegister(fs.readFileSync(regFile, 'utf8'));
   const wiki = await fetchWikiCareers({ cacheDir: path.join(CACHE, 'wiki') });
   return { register, wiki };

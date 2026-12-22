@@ -33,6 +33,7 @@ If a download or test fails, the run stops and the previous version of the site 
 ```
 pipeline/
   competitions.js   which competitions are covered (add a league here)
+  download.js       downloads with retries; rejects broken zips
   parse.js          one match -> scorecard; all the counting rules live here
   aggregate.js      scorecards -> career stats, records, team results, seasons
   leaders.js        home-page leaderboards and qualification rules
