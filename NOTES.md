@@ -26,7 +26,6 @@ Ideas and decisions parked for later. Newest at the top of each section.
 - Logo: tweak the bails in the "Rising stumps" mark.
 - Once askcricstats.com has settled, drop `https://patilamay.github.io` from `worker/wrangler.toml`, Google and Supabase.
 - Licence for the code (MIT?) — undecided.
-- Visitor counter: paste the Cloudflare Web Analytics token into `src/analytics.js` (off while it's empty).
 - A contact email (privacy and copyright requests now go through public GitHub issues).
 
 ## Accounts
