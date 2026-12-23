@@ -880,10 +880,9 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
 .cc-none p { margin: 0; }
 .cc-read { margin: 1.1rem 0 0.6rem; font-size: 1rem; min-height: 1.6em; }
 .cc-read b { font: 600 1.15rem/1 var(--display); color: var(--teal-ink); }
-.cc-scroll { overflow-x: auto; scrollbar-width: thin; }
-.cc-plot { position: relative; display: flex; align-items: flex-end; border-bottom: 1px solid var(--muted); touch-action: pan-x pan-y; }
+.cc-plot { position: relative; display: flex; align-items: flex-end; border-bottom: 1px solid var(--muted); touch-action: pan-y; }
 .cc-plot.is-innings { gap: 1px; cursor: pointer; }
-.cc-plot.is-innings > i { flex: 1 1 0; min-width: 2px; border-radius: 1.5px 1.5px 0 0; position: relative; }
+.cc-plot.is-innings > i { flex: 1 1 0; min-width: 0; border-radius: 1.5px 1.5px 0 0; position: relative; }
 .cc-low { background: var(--cc-low); } .cc-mid { background: var(--cc-mid); } .cc-top { background: var(--cc-top); }
 .cc-plot .hot, .cc-year.hot i { outline: 2px solid var(--ink); outline-offset: 0; z-index: 1; }
 .cc-year.hot { outline: 0 !important; }
@@ -897,12 +896,13 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
 .cc-key .cc-key-form { width: 18px; height: 3px; background: var(--cc-form); }
 .cc-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); }
 .cc-line em { z-index: 1; border-radius: 3px; position: sticky; left: 0; display: inline-block; transform: translateY(-100%); vertical-align: top; font: 400 0.78rem/1.2 var(--body); color: var(--muted); background: var(--surface); padding-right: 0.3rem; }
-.cc-year { flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.cc-plot.is-tight { gap: 0; } .cc-plot.is-tight > i { border-radius: 0; }
+.cc-year { min-width: 0; flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .cc-year i { width: min(62%, 24px); border-radius: 4px 4px 0 0; }
 .cc-year b { font: 600 0.8rem/1.5 var(--body); color: var(--ink); }
 .cc-axis { position: relative; height: 1.5rem; font-size: 0.8rem; color: var(--muted); }
 .cc-axis span { position: absolute; top: 0.3rem; }
-.cc-axis.is-years { display: flex; } .cc-axis.is-years span { position: static; flex: 1 1 0; text-align: center; padding-top: 0.3rem; }
+.cc-axis.is-years { display: flex; } .cc-axis.is-years span { position: static; min-width: 0; display: flex; justify-content: center; white-space: nowrap; flex: 1 1 0; text-align: center; padding-top: 0.3rem; }
 .cc-key { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0.6rem 0 0; padding: 0; font-size: 0.88rem; color: var(--muted); }
 .cc-key i, .cc-key li { display: inline-flex; align-items: center; gap: 0.4rem; } .cc-key i { width: 10px; height: 10px; border-radius: 3px; }
 .form-bars { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; }

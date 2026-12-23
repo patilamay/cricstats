@@ -144,11 +144,11 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
   const [view, setView] = useState('innings');
   const [hot, setHot] = useState(null);
   const [width, setWidth] = useState(900);
-  const scroller = useRef(null);
+  const box = useRef(null);
   const nav = useNavigate();
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
-    ro.observe(scroller.current);
+    ro.observe(box.current);
     return () => ro.disconnect();
   }, []);
   const list = useMemo(() => entries.filter((e) => (isBowl ? e.bowl : e.bat)).map((e) => (isBowl
@@ -166,7 +166,7 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
     for (let y = Number(list[0].d.slice(0, 4)); y <= Number(list[list.length - 1].d.slice(0, 4)); y += 1) out.push(m.get(String(y)) || { y: String(y), v: 0, inn: 0 });
     return out;
   }, [list, isBowl]);
-  useEffect(() => { setHot(null); if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth; }, [comp.id, isBowl, view, width]);
+  useEffect(() => { setHot(null); }, [comp.id, isBowl, view]);
 
   const inn = view === 'innings';
   const form = useMemo(() => formLine(list, isBowl), [list, isBowl]);
@@ -203,13 +203,16 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
     e.preventDefault();
   };
   // Year labels sit where each year starts; one that would touch its neighbour is left out.
-  const plotW = Math.max(width, list.length * 3);
+  // The whole career always fits: bars touch when they get thin, and in the yearly view only every second or third year keeps its label.
+  const tight = width / list.length < 4;
+  const slot = width / years.length;
+  const every = Math.ceil(26 / slot);
   const marks = [];
   if (inn) list.forEach((x, i) => {
     const y = x.d.slice(0, 4);
     if (i && list[i - 1].d.slice(0, 4) === y) return;
-    const at = (i * plotW) / list.length;
-    if ((!marks.length || at - marks[marks.length - 1].at >= 44) && at <= plotW - 34) marks.push({ y, at });
+    const at = (i * width) / list.length;
+    if ((!marks.length || at - marks[marks.length - 1].at >= 44) && at <= width - 34) marks.push({ y, at });
   });
 
   return (
@@ -224,13 +227,13 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
         </div>
       </div>
       <p className="cc-read" aria-live="polite">{readout}</p>
-      <div className="cc-scroll" ref={scroller}>
-        <div className={`cc-plot ${inn ? 'is-innings' : 'is-years'}${inn && form ? ' has-form' : ''}`} style={{ height: H, minWidth: inn ? list.length * 3 : years.length * 26 }}
+      <div ref={box}>
+        <div className={`cc-plot ${inn ? 'is-innings' : 'is-years'}${inn && form ? ' has-form' : ''}${inn && tight ? ' is-tight' : ''}`} style={{ height: H }}
           tabIndex={0} role="img" aria-label={`${comp.name}: ${inn ? `${list.length} innings` : `${years.length} years`}. Use the arrow keys to read each bar.`}
           onPointerMove={pick} onPointerDown={pick} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null); }} onKeyDown={key} onClick={() => { if (inn && shown && window.matchMedia('(hover: hover)').matches) nav(`/match/${shown.mid}`); }}>
           {lines.map((s) => <span key={s} className="cc-line" style={{ bottom: `${(s * 100) / max}%` }}><em>{s}</em></span>)}
           {inn ? list.map((x, i) => <i key={i} className={`cc-${level(x.v, isBowl)}${i === hot ? ' hot' : ''}`} style={{ height: `${Math.max(1, (x.v * 100) / max)}%` }} />)
-            : years.map((x, i) => <span key={x.y} className={`cc-year${i === hot ? ' hot' : ''}`}>{x.v > 0 && <b>{num(x.v)}</b>}<i className={x === bestYear ? 'cc-top' : 'cc-mid'} style={{ height: `${(x.v * 86) / max}%` }} /></span>)}
+            : years.map((x, i) => <span key={x.y} className={`cc-year${i === hot ? ' hot' : ''}`}>{x.v > 0 && (slot >= 30 || x === bestYear) && <b>{num(x.v)}</b>}<i className={x === bestYear ? 'cc-top' : 'cc-mid'} style={{ height: `${(x.v * 86) / max}%` }} /></span>)}
           {inn && form && (
             <svg className="cc-form" viewBox={`0 0 ${list.length} ${max}`} preserveAspectRatio="none" aria-hidden="true">
               {['cc-form-edge', 'cc-form-line'].map((c) => <path key={c} className={c} d={form.map((v, i) => (v == null ? '' : `${i && form[i - 1] != null ? 'L' : 'M'}${i + 0.5} ${(max - v).toFixed(2)}`)).join('')} />)}
@@ -238,9 +241,9 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
           )}
           {inn && form && hot != null && form[hot] != null && <span className="cc-form-dot" style={{ left: `${((hot + 0.5) * 100) / list.length}%`, bottom: `${(form[hot] * 100) / max}%` }} />}
         </div>
-        <div className={`cc-axis ${inn ? '' : 'is-years'}`} style={{ minWidth: inn ? list.length * 3 : years.length * 26 }} aria-hidden="true">
+        <div className={`cc-axis ${inn ? '' : 'is-years'}`} aria-hidden="true">
           {inn ? marks.map((k) => <span key={k.y} style={{ left: k.at }}>{k.y}</span>)
-            : years.map((x) => <span key={x.y}>{x.y.slice(years.length > 14 ? 2 : 0).replace(/^(\d\d)$/, '’$1')}</span>)}
+            : years.map((x, i) => <span key={x.y}>{(years.length - 1 - i) % every === 0 && x.y.slice(slot < 40 ? 2 : 0).replace(/^(\d\d)$/, '’$1')}</span>)}
         </div>
       </div>
       {inn && <Key bowl={isBowl} form={form} />}
