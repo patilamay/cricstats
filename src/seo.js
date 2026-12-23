@@ -29,6 +29,7 @@ export const PAGES = {
   '/glossary': { title: full('Cricket glossary: terms and stats abbreviations'), description: 'Cricket terms and stats abbreviations explained in plain English.' },
   '/about': { title: full('About'), description: 'Where CricStats data comes from, how the stats are counted, and what is and isn’t covered.' },
   '/privacy': { title: full('Privacy and your data'), description: 'What CricStats stores if you sign in, and what it doesn’t.' },
+  '/terms': { title: full('Terms of use'), description: 'The terms for using CricStats: accuracy, fair use, copyright and licences.' },
 };
 export const pageSeo = (path) => ({ path, ...PAGES[path] });
 export const NOT_FOUND = { title: full('Page not found'), description: 'There’s nothing at this address.', noindex: true };

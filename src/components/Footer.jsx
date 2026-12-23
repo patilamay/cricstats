@@ -14,7 +14,7 @@ export default function Footer() {
             {meta && meta.wiki && <> and <a href="https://en.wikipedia.org/">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>)</>}
           </span>
           {meta && <span title={`Includes matches up to ${date(meta.latestMatch)}`}>Updated {date(meta.updatedAt.slice(0, 10))}</span>}
-          <span className="footer-links"><Link to="/about">About &amp; credits</Link><Link to="/privacy">Privacy</Link></span>
+          <span className="footer-links"><Link to="/about">About &amp; credits</Link><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><span>© 2026 CricStats</span></span>
         </p>
       </div>
     </footer>
