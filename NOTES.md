@@ -7,9 +7,6 @@ Ideas and decisions parked for later. Newest at the top of each section.
    February 2008) share one date per series, because Wikipedia's boxes do. Correct them by hand.
    (Unofficial matches and matches in the wrong format's list were fixed in December 2026: see
    `pipeline/official.js`. Update its periods when the ICC changes who has ODI status.)
-   Still to add to women's ODIs in `pipeline/official.js` (none of their matches are on the site yet):
-   Jamaica and Trinidad and Tobago (20 June to 28 July 1973), Japan (21-26 July 2003), Scotland
-   (10-12 August 2001 and 21-26 July 2003).
 2. **Some tables are incomplete, and a label is not good enough.** The owner wants whole information.
    Affected: season tables, most sixes, the "Since 2001, in detail" tables, and any older matches still
    missing from results and records. Career runs, wickets and averages already cover whole careers.
@@ -43,6 +40,7 @@ Ideas and decisions parked for later. Newest at the top of each section.
 ## Data
 - **Depending on Cricsheet and Wikipedia.** Safeguards to add:
   - source "adapters" so another source can replace one that disappears;
+  - done December 2026: a refresh starts from our saved Cricsheet files, so being blocked there only delays new matches;
   - a "known gaps" note on the About page.
 - **Historical results gaps:** all 366 England v Australia Tests now have results. 32 of them (1950–51, 1953, 1958–59, 1965–66, 1970–71, 1974–75) come from `pipeline/data/ashes-gaps.json`, because their scorecards were removed from Wikipedia in March 2026. Other teams' older Tests may still have gaps, so win/loss facts are avoided.
 - **Eoin Morgan's team** shows "Ireland, Kolkata Knight Riders" rather than England first.

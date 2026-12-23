@@ -22,6 +22,9 @@ test('ODIs: both teams need ODI status that day', () => {
   assert.ok(!check('odi-m', '2015-07-05', 'Kenya', 'Ireland')); // Kenya lost status in 2014
   assert.ok(!check('odi-m', '2022-12-05', 'Jersey', 'Kenya')); // Challenge League
   assert.ok(check('odi-w', '1993-07-20', 'Denmark', 'England'));
+  assert.ok(check('odi-w', '1973-06-30', 'Jamaica', 'Young England')); // first World Cup
+  assert.ok(check('odi-w', '2003-07-21', 'Japan', 'Pakistan')); // IWCC Trophy
+  assert.ok(!check('odi-w', '2008-02-18', 'Japan', 'Pakistan'));
   assert.ok(!check('odi-w', '2017-02-07', 'Thailand', 'India'));
 });
 

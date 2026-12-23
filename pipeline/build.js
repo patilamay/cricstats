@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Builds the site's static data from Cricsheet.
 //
-//   node pipeline/build.js                       download from cricsheet.org (used by the daily GitHub Action)
+//   node pipeline/build.js                       download everything from cricsheet.org
+//   node pipeline/build.js --from recent         only add recent matches to the files in the cache (nightly)
+//   node pipeline/build.js --from saved          use the files in the cache (see cricsheet.js)
+//   node pipeline/build.js --offline             the same, and never ask Cricsheet for a missing file
 //   node pipeline/build.js --local <dir>         read <dir>/<competition id>/*.json instead (offline / dev)
 //   node pipeline/build.js --only ipl,t20i-m     limit to some competitions
 //   node pipeline/build.js --no-wiki             skip Wikipedia career totals
@@ -15,8 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { COMPETITIONS, CRICSHEET_BASE } from './competitions.js';
-import { checkZip, download } from './download.js';
+import { COMPETITIONS } from './competitions.js';
+import { prepare } from './cricsheet.js';
 import { parseMatch } from './parse.js';
 import { CompetitionAggregator } from './aggregate.js';
 import { buildLeaders } from './leaders.js';
@@ -35,6 +38,7 @@ const LOCAL = opt('--local');
 const ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 const OUT = path.resolve(opt('--out') || path.join(ROOT, 'public', 'data'));
 const CACHE = path.resolve(opt('--cache') || path.join(ROOT, '.cache'));
+const FROM = opt('--from') || 'full'; // saved, recent or full
 const OFFLINE = args.includes('--offline'); // use the Cricsheet files already in the cache (e.g. from a backup)
 const NO_WIKI = args.includes('--no-wiki');
 const WIKI_LOCAL = opt('--wiki-local');
@@ -50,16 +54,14 @@ function writeJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data));
 }
 
-async function sourceDir(comp) {
+function sourceDir(comp) {
   if (LOCAL) {
     const dir = path.join(path.resolve(LOCAL), comp.id);
     return fs.existsSync(dir) ? dir : null;
   }
   const zipPath = path.join(CACHE, comp.zip);
   const dir = path.join(CACHE, comp.id);
-  if (!OFFLINE) log(`downloading ${comp.zip}`);
-  const ok = OFFLINE ? fs.existsSync(zipPath) : await download(CRICSHEET_BASE + comp.zip, zipPath, { check: checkZip, log });
-  if (!ok) { log(`  ${comp.zip} not found ${OFFLINE ? 'in the cache' : 'on Cricsheet'}, skipping`); return null; }
+  if (!fs.existsSync(zipPath)) { log(`  ${comp.zip} not found, skipping`); return null; }
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   execFileSync('unzip', ['-q', '-o', zipPath, '*.json', '-d', dir]);
@@ -104,8 +106,6 @@ async function loadWikiSources() {
     return { register, wiki };
   }
   const regFile = path.join(CACHE, 'people.csv');
-  if (!OFFLINE) log('downloading Cricsheet player register');
-  if (!OFFLINE) await download('https://cricsheet.org/register/people.csv', regFile, { log });
   const register = parseRegister(fs.readFileSync(regFile, 'utf8'));
   const wiki = await fetchWikiCareers({ cacheDir: path.join(CACHE, 'wiki') });
   return { register, wiki };
@@ -194,6 +194,8 @@ async function addWikipediaCareers({ compData, people, leaders, compMeta, tmpOut
 async function main() {
   const started = Date.now();
   const comps = COMPETITIONS.filter((c) => !ONLY || ONLY.has(c.id));
+  if (!['saved', 'recent', 'full'].includes(FROM)) throw new Error(`--from must be saved, recent or full, not ${FROM}`);
+  if (!LOCAL && !OFFLINE) await prepare({ mode: FROM, cacheDir: CACHE, comps, log });
   const scratch = path.join(CACHE, 'scorecards');
   fs.rmSync(scratch, { recursive: true, force: true });
   fs.mkdirSync(scratch, { recursive: true });
@@ -209,7 +211,7 @@ async function main() {
   let register = null; // cricinfo id -> cricsheet id (filled by the Wikipedia step)
 
   for (const comp of comps) {
-    const dir = await sourceDir(comp);
+    const dir = sourceDir(comp);
     if (!dir) continue;
     const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
     log(`${comp.id}: ${files.length} matches`);
