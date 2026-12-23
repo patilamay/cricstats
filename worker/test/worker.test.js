@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { safeSql } from '../src/index.js';
+import worker, { corsHeaders, safeSql } from '../src/index.js';
 import { systemPrompt, EXAMPLES } from '../src/prompt.js';
 
 const ORIGIN = 'https://patilamay.github.io';
@@ -111,4 +112,13 @@ test('/sql sends earlier turns for follow-ups and returns the standalone questio
   assert.match(text, /Follow-up question .*what about 2023\?/);
   assert.doesNotMatch(text, /Most T20I runs in 2024/); // only the last 4 turns are kept
   assert.ok(text.length < 4 * 3200);
+});
+
+test('the deployed settings accept the live site, on its old and new address', () => {
+  const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  const env = { ALLOWED_ORIGINS: /^ALLOWED_ORIGINS = "(.*)"$/m.exec(toml)[1] };
+  for (const o of ['https://askcricstats.com', 'https://www.askcricstats.com', 'https://patilamay.github.io']) {
+    assert.equal(corsHeaders(o, env)['Access-Control-Allow-Origin'], o);
+  }
+  assert.notEqual(corsHeaders('https://example.com', env)['Access-Control-Allow-Origin'], 'https://example.com');
 });

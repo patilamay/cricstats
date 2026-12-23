@@ -26,7 +26,7 @@ Ideas and decisions parked for later. Newest at the top of each section.
 
 ## Brand and site
 - Logo: tweak the bails in the "Rising stumps" mark.
-- Custom domain (instead of patilamay.github.io/cricstats).
+- Once askcricstats.com has settled, drop `https://patilamay.github.io` from `worker/wrangler.toml`, Google and Supabase.
 - Licence for the code (MIT?) — undecided.
 
 ## Accounts

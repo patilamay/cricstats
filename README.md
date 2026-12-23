@@ -17,7 +17,7 @@ Changes that don't touch the data pipeline skip steps 1–5: the site is rebuilt
 
 ## Search engines
 
-After `vite build`, `scripts/prerender.js` writes a real HTML file for every player, match, series and stats table (about 35,000), each with its own title, description, canonical address and a plain-HTML summary that the app replaces when it starts. It also writes `sitemap.xml`. Titles and descriptions come from `src/seo.js`, which the app uses too. The site's address comes from GitHub Pages (`VITE_SITE_URL` in the workflow), so a custom domain is picked up automatically, except for the preview tags in `index.html` and the default in `src/seo.js`.
+After `vite build`, `scripts/prerender.js` writes a real HTML file for every player, match, series and stats table (about 35,000), each with its own title, description, canonical address and a plain-HTML summary that the app replaces when it starts. It also writes `sitemap.xml`. Titles and descriptions come from `src/seo.js`, which the app uses too. The site's address comes from GitHub Pages (`VITE_SITE_URL` in the workflow), so the build follows the custom domain (askcricstats.com) set under Settings → Pages.
 
 ## Ask (questions in plain English)
 
