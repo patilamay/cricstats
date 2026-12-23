@@ -9,6 +9,8 @@ import PitchLoader, { themeOf } from '../components/PitchLoader.jsx';
 import { Team } from '../components/Bits.jsx';
 import { flagCode } from '../flags.js';
 import { useData } from '../data.js';
+import { pageSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 
 // Start screen: a few ideas at a time, mixing instant examples (answered from stored queries),
 // other good questions, and one about the latest big match.
@@ -167,6 +169,7 @@ function ConversationItem({ c, active, onOpen, onRename, onDelete }) {
 const FOLLOW_UPS = ['And for women?', 'Only since 2020', 'Show the top 20'];
 
 export default function Ask() {
+  useSeo(pageSeo('/ask'));
   const { enabled: accounts, ready, user, signIn } = useAuth();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');

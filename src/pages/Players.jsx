@@ -4,8 +4,11 @@ import { num } from '../format.js';
 import { Teams } from '../components/Bits.jsx';
 import Avatar from '../components/Avatar.jsx';
 import PlayerSearch from '../components/PlayerSearch.jsx';
+import { pageSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 
 export default function Players() {
+  useSeo(pageSeo('/players'));
   const { data } = useData('players/index.json');
   return (
     <div className="page players-page">

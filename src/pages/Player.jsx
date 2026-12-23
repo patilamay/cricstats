@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { playerShard, useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
+import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 import { Teams } from '../components/Bits.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
 
@@ -9,6 +11,7 @@ export default function Player() {
   const { id } = useParams();
   const meta = useMeta();
   const { data, error } = useData(`players/${playerShard(id)}.json`);
+  useSeo(data && (data[id] ? playerSeo(id, data[id], meta.competitions) : NOT_FOUND));
 
   if (error) return <div className="page"><p className="notice">This player could not be loaded. <Link to="/players">Search for a player</Link></p></div>;
   if (!data) return <div className="page"><p className="loading">Loading player…</p></div>;
@@ -23,13 +26,7 @@ export default function Player() {
   const batting = comps.filter((c) => p.comps[c.id].b);
   const bowling = comps.filter((c) => p.comps[c.id].w);
   const fielding = comps.filter((c) => p.comps[c.id].f);
-  // Totals prefer full careers (Wikipedia + Cricsheet) for international formats.
-  const allIds = [...new Set([...comps.map((c) => c.id), ...careerComps.map((c) => c.id)])];
-  const pick = (cid, fromCareer, fromComp) => (career[cid] ? fromCareer(career[cid]) : p.comps[cid] ? fromComp(p.comps[cid]) : 0) || 0;
-  const matches = allIds.reduce((a, cid) => a + pick(cid, (c) => c.m, (c) => c.m), 0);
-  const totalRuns = allIds.reduce((a, cid) => a + pick(cid, (c) => c.r, (c) => c.b && c.b.r), 0);
-  const totalWkts = allIds.reduce((a, cid) => a + pick(cid, (c) => c.wk, (c) => c.w && c.w.wk), 0);
-  const totalCt = allIds.reduce((a, cid) => a + pick(cid, (c) => c.ct, (c) => c.f && c.f.ct), 0);
+  const { matches, runs: totalRuns, wickets: totalWkts, catches: totalCt } = playerTotals(p);
   const ballByBall = careerComps.length > 0;
   const wikiUrl = p.wiki ? `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki.replace(/ /g, '_'))}` : null;
   const srcNote = (c) => (c.src === 'c' ? 'Ball-by-ball' : c.src === 'w' ? `Wikipedia${c.asof ? `, as of ${date(c.asof)}` : ''}` : `Wikipedia to ${date(c.asof)}, then ball-by-ball`);

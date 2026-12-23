@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { date, num } from '../format.js';
+import { pageSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 
 export default function About() {
+  useSeo(pageSeo('/about'));
   const meta = useMeta();
   return (
     <div className="page prose">

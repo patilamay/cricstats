@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseInfobox, clean, columnFormat, asOfDate, toInt, toFloat, implausible } from '../infobox.js';
+import { careersLookBroken, parseInfobox, clean, columnFormat, asOfDate, toInt, toFloat, implausible } from '../infobox.js';
 
 // Shaped like the real Sachin Tendulkar infobox (markup styles seen on Wikipedia).
 const TENDULKAR = `{{Short description|Indian cricketer}}
@@ -141,4 +141,22 @@ test('footnotes and second numbers are not glued onto a value', () => {
   assert.equal(toFloat('1,234.5'), 1234.5);
   assert.equal(clean('248{{refn|23 for Ireland|group=nb}}'), '248');
   assert.ok(implausible('ODI', { m: 24823, r: 7701, c100: 0, c50: 0, wk: 0, balls: 0, w5: 0, w10: 0 }));
+});
+
+// In November 2026 Wikipedia renamed the infobox fields: "bat avg1" became "bat_avg1", "100s/50s1"
+// "100s_50s1", "fivefor1" "five_for1" and so on. Both spellings are in use.
+test('old and new field names give the same result', () => {
+  const renamed = TENDULKAR.replace(/^\| ([^=]*?\d) =/gm, (_, k) => `| ${k.replace('fivefor', 'five_for').replace('tenfor', 'ten_for').replace(/[ /]/g, '_')} =`);
+  assert.match(renamed, /\| 100s_50s1 = 51\/68/);
+  assert.match(renamed, /\| five_for2 = 2/);
+  assert.deepEqual(parseInfobox(renamed), parseInfobox(TENDULKAR));
+});
+
+test('notices when a field has gone missing for most players', () => {
+  const player = (avg, hs) => ({ formats: { 'Test-m': { m: 50, r: 2000, avg, hs } } });
+  const good = Array.from({ length: 200 }, () => player(40, 150));
+  assert.equal(careersLookBroken(good), null);
+  assert.equal(careersLookBroken([...good, player(null, null)]), null); // the odd incomplete page is normal
+  assert.match(careersLookBroken(Array.from({ length: 200 }, () => player(null, 150))), /batting average/);
+  assert.match(careersLookBroken(Array.from({ length: 200 }, () => player(40, null))), /highest score/);
 });

@@ -7,6 +7,8 @@ import { PlayerLink, ResultRow, Teams } from '../components/Bits.jsx';
 import Avatar from '../components/Avatar.jsx';
 import PlayerSearch from '../components/PlayerSearch.jsx';
 import FactCard from '../components/FactCard.jsx';
+import { pageSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 
 const PREF_KEY = 'cricstats.homeLeaders';
 const readPref = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || null; } catch { return null; } };
@@ -54,6 +56,7 @@ function LeaderList({ board }) {
 }
 
 export default function Home() {
+  useSeo(pageSeo('/'));
   const meta = useMeta();
   const ids = new Set(meta.competitions.map((c) => c.id));
   const saved = readPref();

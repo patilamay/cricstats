@@ -316,6 +316,7 @@ async function main() {
       wikiMeta = res.meta;
       register = res.register;
     } catch (err) {
+      if (err.stopBuild) throw err; // wrong figures: keep the previous site rather than publish them
       log(`Wikipedia step failed, publishing Cricsheet-only stats: ${err.stack || err.message}`);
       console.log(`::warning title=Wikipedia step failed::${String(err.stack || err.message).replace(/\n/g, '%0A')}`);
     }

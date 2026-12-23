@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import { pageSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 
 export default function Privacy() {
+  useSeo(pageSeo('/privacy'));
   const { enabled, user, signIn, deleteAccount } = useAuth();
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState(null);
