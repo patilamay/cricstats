@@ -72,7 +72,7 @@ function PlayerPage({ id }) {
 
       {comp && (
         <>
-          <ChartFilters comps={choices} compId={comp.id} onComp={setPicked} bowl={bowl} onBowl={setType} types={types} />
+          <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={setType} types={types} />
           <LastTen entries={last[comp.id][bowl ? 'bowl' : 'bat']} comp={comp} bowl={bowl} whole={!!log[comp.id]} />
           {log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : <NoCareerChart comp={comp} />}
         </>

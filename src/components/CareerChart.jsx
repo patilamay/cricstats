@@ -13,12 +13,27 @@ const Seg = ({ label, value, options, onChange, always }) => (options.length < 2
 
 const score = (x) => (x.bowl ? `${x.v}/${x.runs}` : `${x.v}${x.no ? '*' : ''}`);
 
-// One set of choices for both charts below it: which tournament, and batting or bowling.
-export function ChartFilters({ comps, compId, onComp, bowl, onBowl, types }) {
+// One set of choices for both charts below it: whose cricket (internationals or a league), then the format, then batting or bowling.
+// Leagues are a menu, not buttons, because a well-travelled player can have eight or more.
+export function ChartFilters({ comps, comp, onComp, bowl, onBowl, types }) {
+  const intl = comps.filter((c) => c.group !== 'Leagues');
+  const leagues = comps.filter((c) => c.group === 'Leagues');
+  const isIntl = comp.group !== 'Leagues';
+  const lastFormat = useRef(null);
+  if (isIntl) lastFormat.current = comp.id; // coming back from a league returns to the same format
+  const pickLeague = (v) => onComp(v === 'intl' ? lastFormat.current || intl[0].id : v);
   return (
     <div className="cc-filters">
-      <div><span>Tournament</span><div className="cc-pills"><Seg label="Tournament" value={compId} onChange={onComp} options={comps.map((c) => [c.id, c.short])} always /></div></div>
-      {types.length > 1 && <div><span>Type</span><div className="cc-pills"><Seg label="Type" value={bowl} onChange={onBowl} options={types} /></div></div>}
+      {leagues.length + (intl.length ? 1 : 0) > 1 && (
+        <label><span>League</span>
+          <select value={isIntl ? 'intl' : comp.id} onChange={(e) => pickLeague(e.target.value)}>
+            {intl.length > 0 && <option value="intl">International</option>}
+            {leagues.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      )}
+      {isIntl && <div><span>Format</span><Seg label="Format" value={comp.id} onChange={onComp} options={intl.map((c) => [c.id, c.short])} always /></div>}
+      {types.length > 1 && <div><span>Type</span><Seg label="Type" value={bowl} onChange={onBowl} options={types} /></div>}
     </div>
   );
 }
