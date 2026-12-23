@@ -19,6 +19,10 @@ on:
         description: Re-download Cricsheet and Wikipedia data (unticked = rebuild the site only)
         type: boolean
         default: true
+      accept_drop:
+        description: Accept a drop in the data (skips the check that nothing has gone missing)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -119,6 +123,21 @@ jobs:
           (cd public/data && zip -q -r ../../.cache/cricstats-site-data.zip .)
           gzip -c .cache/db/cricstats.duckdb > .cache/cricstats.duckdb.gz
           ls -la .cache/cricstats-parquet.zip .cache/cricstats.duckdb.gz .cache/db/cricstats.duckdb
+
+      # Stops here, leaving the current site up, if matches, competitions or career figures have gone missing.
+      - name: Check nothing has gone missing since the last refresh
+        if: steps.mode.outputs.full == 'true' && !inputs.accept_drop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .cache/live
+          if gh release view data 2>&1 | grep -q 'release not found'; then
+            echo "::notice::No earlier data to compare with."
+            exit 0
+          fi
+          gh release download data -p cricstats-site-data.zip -O .cache/live.zip --clobber
+          unzip -q .cache/live.zip -d .cache/live
+          node pipeline/check-data.js .cache/live public/data
 
       - name: Publish the database as the "data" release
         if: github.event_name != 'pull_request' && steps.mode.outputs.full == 'true'

@@ -14,8 +14,6 @@ Ideas and decisions parked for later. Newest at the top of each section.
 
 ## Data
 - **Depending on Cricsheet and Wikipedia.** Safeguards to add:
-  - sanity checks before publishing (totals mustn't drop sharply, record holders mustn't vanish),
-    and an alert when they fail instead of publishing;
   - keep a snapshot of the raw downloads (in the release) so a bad day can be rolled back;
   - source "adapters" so another source can replace one that disappears;
   - a "known gaps" note on the About page.

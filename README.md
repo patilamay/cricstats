@@ -21,7 +21,7 @@ After `vite build`, `scripts/prerender.js` writes a real HTML file for every pla
 
 ## Ask (questions in plain English)
 
-The Ask page (`/ask`, also reached from the search box) answers questions like "Who scored the most T20I runs in 2024?". A small Cloudflare Worker (`worker/`) has Claude turn the question into SQL, and the query runs in the visitor's browser with DuckDB-WASM over the site's Parquet files. It's a conversation: follow-ups like "what about 2023?" use the last few questions as context. Setup and limits are in [worker/README.md](worker/README.md); changes to `worker/` deploy to Cloudflare automatically on merge.
+The Ask page (`/ask`, also reached from the search box) answers questions like "Who scored the most T20I runs in 2024?". A small Cloudflare Worker (`worker/`) has Claude turn the question into SQL, and the query runs in the visitor's browser with DuckDB-WASM over the site's Parquet files. It's a conversation: follow-ups like "what about 2023?" use the last few questions as context. `check-ask.yml` asks the live service one question a day and fails, so GitHub sends an email, if it can't answer. Setup and limits are in [worker/README.md](worker/README.md); changes to `worker/` deploy to Cloudflare automatically on merge.
 
 Visitors can sign in with Google (Supabase) to save their conversations; guests can still ask everything. Setup and the database rules are in [supabase/README.md](supabase/README.md).
 
@@ -32,7 +32,9 @@ Every day the full dataset is published as the [`data` release](https://github.c
 pandas or Spark). Tables: matches, innings, deliveries (ball by ball), batting, bowling, players, careers, and history_* for
 older matches. Build it yourself with `pip install duckdb` then `npm run db` (writes `db/`).
 
-If a download or test fails, the run stops and the previous version of the site stays live.
+Before publishing a full refresh, `pipeline/check-data.js` compares it with the live data. If matches, a competition or leading players' career figures have gone missing, the run stops. If a drop is expected, run the workflow by hand with "accept a drop in the data" ticked.
+
+If a download, check or test fails, the run stops and the previous version of the site stays live.
 
 ```
 pipeline/
@@ -44,6 +46,7 @@ pipeline/
   infobox.js        parses career stats from Wikipedia's {{Infobox cricketer}}
   wiki.js           Wikidata + Wikipedia download (cached; only changed pages refetched)
   careers.js        merges Wikipedia totals with Cricsheet matches after their date
+  check-data.js     stops a refresh that has lost data
   report.js         prints a data-quality summary in the GitHub Actions run
   build.js          download, aggregate, write public/data
   test/             unit tests for the counting rules
