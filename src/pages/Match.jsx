@@ -25,19 +25,19 @@ function Innings({ inn, ballsOnly }) {
       <div className="table-wrap">
         <table className="data scorecard">
           <thead>
-            <tr><th className="text" scope="col">Batter</th><th className="text" scope="col"><span className="visually-hidden">How out</span></th><th className="num" scope="col">R</th><th className="num" scope="col">B</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th><th className="num" scope="col">SR</th></tr>
+            <tr><th className="text stick" scope="col">Batter</th><th className="text how" scope="col"><span className="visually-hidden">How out</span></th><th className="num" scope="col">R</th><th className="num" scope="col">B</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th><th className="num" scope="col">SR</th></tr>
           </thead>
           <tbody>
             {inn.batting.map((b) => (
               <tr key={b.id}>
-                <td className="text"><PlayerLink id={b.id} name={b.name} /></td>
+                <td className="text stick"><PlayerLink id={b.id} name={b.name} />{b.how && <span className="under">{b.how}</span>}</td>
                 <td className="text how">{b.how}</td>
                 <td className="num strong">{b.runs}</td><td className="num">{b.balls}</td>
                 <td className="num">{b.fours}</td><td className="num">{b.sixes}</td>
                 <td className="num">{b.balls ? dec((b.runs * 100) / b.balls) : '–'}</td>
               </tr>
             ))}
-            <tr className="sub-row"><td className="text">Extras</td><td className="text how">{parts}</td><td className="num">{extrasTotal}</td><td colSpan={4} /></tr>
+            <tr className="sub-row"><td className="text stick">Extras{parts && <span className="under">{parts}</span>}</td><td className="text how">{parts}</td><td className="num">{extrasTotal}</td><td colSpan={4} /></tr>
           </tbody>
         </table>
       </div>
@@ -47,12 +47,12 @@ function Innings({ inn, ballsOnly }) {
       <div className="table-wrap">
         <table className="data scorecard">
           <thead>
-            <tr><th className="text" scope="col">Bowler</th><th className="num" scope="col">{ballsOnly ? 'B' : 'O'}</th><th className="num" scope="col">M</th><th className="num" scope="col">R</th><th className="num" scope="col">W</th><th className="num" scope="col">Econ</th><th className="num" scope="col">Wd</th><th className="num" scope="col">Nb</th></tr>
+            <tr><th className="text stick" scope="col">Bowler</th><th className="num" scope="col">{ballsOnly ? 'B' : 'O'}</th><th className="num" scope="col">M</th><th className="num" scope="col">R</th><th className="num" scope="col">W</th><th className="num" scope="col">Econ</th><th className="num" scope="col">Wd</th><th className="num" scope="col">Nb</th></tr>
           </thead>
           <tbody>
             {inn.bowling.map((w) => (
               <tr key={w.id}>
-                <td className="text"><PlayerLink id={w.id} name={w.name} /></td>
+                <td className="text stick"><PlayerLink id={w.id} name={w.name} /></td>
                 <td className="num">{ballsOnly ? w.balls : `${Math.floor(w.balls / 6)}${w.balls % 6 ? `.${w.balls % 6}` : ''}`}</td>
                 <td className="num">{w.maidens}</td><td className="num">{w.runs}</td><td className="num strong">{w.wkts}</td>
                 <td className="num">{w.balls ? dec((w.runs * 6) / w.balls) : '–'}</td>
@@ -94,20 +94,20 @@ function HistoryMatch({ m }) {
           </div>
           <div className="table-wrap">
             <table className="data scorecard">
-              <thead><tr><th className="text" scope="col">Batter</th><th className="text" scope="col"><span className="visually-hidden">How out</span></th><th className="num" scope="col">R</th><th className="num" scope="col">B</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th></tr></thead>
+              <thead><tr><th className="text stick" scope="col">Batter</th><th className="text how" scope="col"><span className="visually-hidden">How out</span></th><th className="num" scope="col">R</th><th className="num" scope="col">B</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th></tr></thead>
               <tbody>
                 {inn.bat.map((b, i) => (
-                  <tr key={i}><td className="text"><PlayerLink id={b.id} name={b.name} /></td><td className="text how">{b.how}</td><td className="num strong">{b.runs ?? '–'}</td><td className="num">{b.balls ?? '–'}</td><td className="num">{b.fours ?? '–'}</td><td className="num">{b.sixes ?? '–'}</td></tr>
+                  <tr key={i}><td className="text stick"><PlayerLink id={b.id} name={b.name} />{b.how && <span className="under">{b.how}</span>}</td><td className="text how">{b.how}</td><td className="num strong">{b.runs ?? '–'}</td><td className="num">{b.balls ?? '–'}</td><td className="num">{b.fours ?? '–'}</td><td className="num">{b.sixes ?? '–'}</td></tr>
                 ))}
-                {inn.extras != null && <tr className="sub-row"><td className="text">Extras</td><td /><td className="num">{inn.extras}</td><td colSpan={3} /></tr>}
+                {inn.extras != null && <tr className="sub-row"><td className="text stick">Extras</td><td className="how" /><td className="num">{inn.extras}</td><td colSpan={3} /></tr>}
               </tbody>
             </table>
           </div>
           {inn.bowl.length > 0 && (
             <div className="table-wrap">
               <table className="data scorecard">
-                <thead><tr><th className="text" scope="col">Bowler</th><th className="num" scope="col">O</th><th className="num" scope="col">M</th><th className="num" scope="col">R</th><th className="num" scope="col">W</th></tr></thead>
-                <tbody>{inn.bowl.map((w, i) => <tr key={i}><td className="text"><PlayerLink id={w.id} name={w.name} /></td><td className="num">{w.overs ?? '–'}</td><td className="num">{w.maidens ?? '–'}</td><td className="num">{w.runs ?? '–'}</td><td className="num strong">{w.wkts ?? '–'}</td></tr>)}</tbody>
+                <thead><tr><th className="text stick" scope="col">Bowler</th><th className="num" scope="col">O</th><th className="num" scope="col">M</th><th className="num" scope="col">R</th><th className="num" scope="col">W</th></tr></thead>
+                <tbody>{inn.bowl.map((w, i) => <tr key={i}><td className="text stick"><PlayerLink id={w.id} name={w.name} /></td><td className="num">{w.overs ?? '–'}</td><td className="num">{w.maidens ?? '–'}</td><td className="num">{w.runs ?? '–'}</td><td className="num strong">{w.wkts ?? '–'}</td></tr>)}</tbody>
               </table>
             </div>
           )}
@@ -121,8 +121,8 @@ function HistoryMatch({ m }) {
                 <span className="summary-score">{inn.total}{inn.overs ? <span className="muted"> ({inn.overs} ov)</span> : null}</span>
               </div>
               <div className="summary-perf">
-                {inn.bat.length > 0 && <p><span className="perf-label">Top scorers</span> {inn.bat.map((b, i) => <span key={i} className="perf">{perf(b)}</span>)}</p>}
-                {inn.bowl.length > 0 && <p><span className="perf-label">Top bowling</span> {inn.bowl.map((w, i) => <span key={i} className="perf"><PlayerLink id={w.id} name={w.name} /> {w.w}/{w.r}</span>)}</p>}
+                {inn.bat.length > 0 && <p><span className="perf-label">Top scorers</span> <span>{inn.bat.map((b, i) => <span key={i} className="perf">{perf(b)}</span>)}</span></p>}
+                {inn.bowl.length > 0 && <p><span className="perf-label">Top bowling</span> <span>{inn.bowl.map((w, i) => <span key={i} className="perf"><PlayerLink id={w.id} name={w.name} /> {w.w}/{w.r}</span>)}</span></p>}
               </div>
             </div>
           ))}

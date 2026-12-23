@@ -19,6 +19,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { COMPETITIONS } from './competitions.js';
+import { fullNames, fullNamesInMatch } from './names.js';
 import { prepare } from './cricsheet.js';
 import { parseMatch } from './parse.js';
 import { CompetitionAggregator } from './aggregate.js';
@@ -231,12 +232,13 @@ async function main() {
         if (bad <= 5) log(`  could not parse ${f}: ${err.message}`);
         continue;
       }
+      if (comp.seasonBy === 'year') m.season = m.year; // one name for a season everywhere, Ask included
       agg.add(m);
       if (exporter) { exporter.match(raw, m, comp.id); await exporter.drain(); }
       const s = summary(m, comp.id);
       compSummaries.push(s);
       allSummaries.push(s);
-      fs.writeFileSync(path.join(scratch, `${m.id}.json`), JSON.stringify({ ...m, c: comp.id, players: undefined }));
+      fs.writeFileSync(path.join(scratch, `${m.id}.json`), JSON.stringify({ ...m, c: comp.id, players: undefined, names: Object.fromEntries(m.players.map((p) => [p.name, p.id])) }));
 
       // per-player recent form, one entry per match
       const perf = new Map();
@@ -306,10 +308,6 @@ async function main() {
 
   const keep = new Set(recent.map((s) => s.id)); // every scorecard
   fs.mkdirSync(path.join(tmpOut, 'match'), { recursive: true });
-  for (const id of keep) {
-    const src = path.join(scratch, `${id}.json`);
-    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(tmpOut, 'match', `${id}.json`));
-  }
 
   // All-time international careers: Wikipedia totals for older matches + Cricsheet for newer ones
   let wikiMeta = null;
@@ -324,6 +322,25 @@ async function main() {
       console.log(`::warning title=Wikipedia step failed::${String(err.stack || err.message).replace(/\n/g, '%0A')}`);
     }
   }
+
+  // One name per player: full names, where Wikipedia has them, in every table and scorecard
+  const full = new Map([...people].filter(([, p]) => p.fn).map(([id, p]) => [id, p.fn]));
+  const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (const id of keep) {
+    const src = path.join(scratch, `${id}.json`);
+    if (fs.existsSync(src)) writeJson(path.join(tmpOut, 'match', `${id}.json`), fullNamesInMatch(readJson(src), full));
+  }
+  for (const c of compMeta) {
+    const file = (n) => path.join(tmpOut, 'comp', c.id, `${n}.json`);
+    writeJson(file('stats'), fullNames(readJson(file('stats')), full));
+    const records = readJson(file('records'));
+    for (const key of ['highestScores', 'bestFigures', 'mostSixesInnings']) fullNames(records[key], full, 'name');
+    writeJson(file('records'), records);
+    const seasons = readJson(file('seasons'));
+    for (const s of seasons) { fullNames(s.runs, full); fullNames(s.wickets, full); }
+    writeJson(file('seasons'), seasons);
+  }
+  for (const boards of Object.values(leaders)) for (const b of boards || []) fullNames(b.rows, full);
 
   // Historical internationals (before ball-by-ball data, plus matches Cricsheet withholds)
   let histStats = null;
