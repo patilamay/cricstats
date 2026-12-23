@@ -37,9 +37,9 @@ test('missing career tables and vanished players are reported', () => {
   assert.match(compareData(data(), data({ players: 100 }))[0], /100 of 200 leading players are gone/);
 });
 
-test('older matches ruled unofficial may leave, but only that many and only once', () => {
+test('older matches ruled out may leave, but only that many and only once', () => {
   const [tests, ipl] = data().meta.competitions;
-  const next = (histMatches, unofficial) => data({ comps: [{ ...tests, histMatches, unofficial }, ipl] });
+  const next = (histMatches, leftOut) => data({ comps: [{ ...tests, histMatches, leftOut }, ipl] });
   assert.deepEqual(compareData(data(), next(1575, 125)), []);
   assert.equal(compareData(data(), next(1500, 125)).length, 1);
   assert.equal(compareData(next(1700, 125), next(1575, 125)).length, 1);

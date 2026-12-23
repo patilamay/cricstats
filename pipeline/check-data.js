@@ -39,8 +39,8 @@ export function compareData(live, next) {
     for (const [key, label] of [['matches', 'matches'], ['histMatches', 'older matches']]) {
       const was = c[key] || 0;
       const now = n[key] || 0;
-      // older matches newly left out because they were never official
-      const ruledOut = key === 'histMatches' ? Math.max(0, (n.unofficial || 0) - (c.unofficial || 0)) : 0;
+      // older matches newly left out because they weren't official or belong to another format
+      const ruledOut = key === 'histMatches' ? Math.max(0, (n.leftOut || 0) - (c.leftOut || 0)) : 0;
       if (was - now - ruledOut > Math.max(2, was * MATCH_SLACK)) problems.push(`${c.name}: ${was} ${label} before, ${now} now`);
     }
   }

@@ -3,12 +3,10 @@
 Ideas and decisions parked for later. Newest at the top of each section.
 
 ## Bugs to fix
-1. **Matches in the wrong format's list.** Fixed for men's Tests (`pipeline/test-status.js`: 124 removed,
-   December 2026). The same problem remains in the ODI lists:
-   - at least 125 women's Twenty20 Asia Cup and East Asia Cup matches are listed as ODIs, because
-     `classify` in `pipeline/matchbox.js` reads "Asia Cup" as an ODI event; the men's East Asia Cup too;
-   - about 200 men's Challenge League matches are listed as ODIs, but those teams had no ODI status.
-   T20Is before 2019 (men) and July 2018 (women) between sides without T20I status need checking too.
+1. **Wrong dates in women's ODIs.** 13 matches in 5 series (2005-2008, e.g. England v New Zealand,
+   February 2008) share one date per series, because Wikipedia's boxes do. Correct them by hand.
+   (Unofficial matches and matches in the wrong format's list were fixed in December 2026: see
+   `pipeline/official.js`. Update its periods when the ICC changes who has ODI status.)
 2. **Some tables are incomplete, and a label is not good enough.** The owner wants whole information.
    Affected: season tables, most sixes, the "Since 2001, in detail" tables, and any older matches still
    missing from results and records. Career runs, wickets and averages already cover whole careers.
