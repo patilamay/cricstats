@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNarrow } from '../useNarrow.js';
 
-// columns: { key, label, title?, get(row) -> sortable value, render?(row), text? (left-aligned), desc? (sort high→low first) }
-export default function DataTable({ rows, columns, initialSort, pageSize = 50, rowKey = (r) => r.id, rank = true, caption, emptyText = 'Nothing to show.', noun = 'rows' }) {
-  const [sort, setSort] = useState(initialSort || { key: columns[0].key, desc: true });
+// columns: { key, label, title?, get(row) -> sortable value, render?(row), text? (left-aligned), desc? (sort high→low first),
+//            under?(row) (on phones: shown under the first column, instead of having its own) }
+export default function DataTable({ rows, columns: allColumns, initialSort, pageSize = 50, rowKey = (r) => r.id, rank = true, caption, emptyText = 'Nothing to show.', noun = 'rows' }) {
+  const [sort, setSort] = useState(initialSort || { key: allColumns[0].key, desc: true });
   const [page, setPage] = useState(0);
+  const narrow = useNarrow();
+  // On phones the table's main number (what it's first sorted by) comes straight after the name, so it's
+  // on screen without scrolling sideways.
+  const main = initialSort && initialSort.key;
+  const under = narrow ? allColumns.filter((c) => c.under) : [];
+  const columns = narrow
+    ? [allColumns[0], ...allColumns.slice(1).filter((c) => c.key === main), ...allColumns.slice(1).filter((c) => c.key !== main && !c.under)]
+    : allColumns;
 
   useEffect(() => { setPage(0); }, [rows, sort]);
   useEffect(() => { if (initialSort) setSort(initialSort); }, [initialSort && initialSort.key, initialSort && initialSort.desc]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const col = columns.find((c) => c.key === sort.key) || columns[0];
+  const col = allColumns.find((c) => c.key === sort.key) || allColumns[0];
   const sorted = useMemo(() => {
     const dir = sort.desc ? -1 : 1;
     return [...rows].sort((a, b) => {
@@ -37,13 +47,13 @@ export default function DataTable({ rows, columns, initialSort, pageSize = 50, r
         <thead>
           <tr>
             {rank && <th scope="col" className="num rank">#</th>}
-            {columns.map((c) => {
+            {columns.map((c, k) => {
               const active = c.key === sort.key;
               return (
                 <th
                   key={c.key}
                   scope="col"
-                  className={`${c.text ? 'text' : 'num'}${active ? ' sorted' : ''}`}
+                  className={`${k === 0 ? 'stick ' : ''}${c.text ? 'text' : 'num'}${active ? ' sorted' : ''}`}
                   aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : 'none'}
                 >
                   <button type="button" onClick={() => onSort(c)} title={c.title || `Sort by ${c.label}`}>
@@ -59,9 +69,10 @@ export default function DataTable({ rows, columns, initialSort, pageSize = 50, r
           {view.map((r, i) => (
             <tr key={rowKey(r)}>
               {rank && <td className="num rank">{page * pageSize + i + 1}</td>}
-              {columns.map((c) => (
-                <td key={c.key} className={`${c.text ? 'text' : 'num'}${c.key === sort.key ? ' sorted' : ''}`}>
+              {columns.map((c, k) => (
+                <td key={c.key} className={`${k === 0 ? 'stick ' : ''}${c.text ? 'text' : 'num'}${c.key === sort.key ? ' sorted' : ''}`}>
                   {c.render ? c.render(r) : c.get(r) ?? '–'}
+                  {k === 0 && under.map((u) => <span key={u.key} className="under">{u.under(r)}</span>)}
                 </td>
               ))}
             </tr>

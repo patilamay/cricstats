@@ -22,7 +22,7 @@ function sentences(parts, max = 200) {
 
 export const PAGES = {
   '/': { title: `${SITE}: cricket records and player stats`, description: 'Career stats, leaderboards, records and scorecards for international cricket and the major T20 leagues, updated daily from ball-by-ball data.' },
-  '/ask': { title: full('Ask a cricket stats question'), description: 'Ask a cricket question in plain English, like “Who scored the most T20I runs in 2024?”, and get the answer from ball-by-ball data.' },
+  '/ask': { title: full('Ask a cricket stats question'), description: 'Ask a cricket question in plain English, like “How many sixes has Rohit Sharma hit in the IPL?”, and get the answer from ball-by-ball data.' },
   '/players': { title: full('Cricket players: search career stats'), description: 'Find any player’s career stats: Tests, ODIs, T20Is and the major T20 leagues, men’s and women’s.' },
   '/results': { title: full('Latest cricket results and scorecards'), description: 'Cricket results with full scorecards, by day, competition, series, team and year: internationals and the major T20 leagues.' },
   '/series': { title: full('Cricket series and tournaments'), description: 'Every international tour, World Cup and T20 league season since about 2002, with results and scorecards for each match.' },

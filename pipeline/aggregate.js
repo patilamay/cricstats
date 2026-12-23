@@ -1,6 +1,8 @@
 // Accumulates parsed matches into career stats, records, team results and
 // season leaders for one competition.
 
+import { teamNow } from './teams.js';
+
 const round = (x, dp = 2) => (x == null || !isFinite(x) ? null : Math.round(x * 10 ** dp) / 10 ** dp);
 
 function newPlayer(id, name) {
@@ -65,7 +67,8 @@ export class CompetitionAggregator {
     for (const pl of m.players) {
       const p = this.player(pl.id, pl.name);
       p.m += 1;
-      p.teams.set(pl.team, (p.teams.get(pl.team) || 0) + 1);
+      const team = teamNow(pl.team);
+      p.teams.set(team, (p.teams.get(team) || 0) + 1);
     }
 
     this.addTeamResult(m);
@@ -178,11 +181,12 @@ export class CompetitionAggregator {
 
   addTeamResult(m) {
     const o = m.outcome;
-    for (const t of m.teams) {
+    for (const name of m.teams) {
+      const t = teamNow(name);
       let r = this.teams.get(t);
       if (!r) { r = { team: t, m: 0, w: 0, l: 0, t: 0, d: 0, nr: 0 }; this.teams.set(t, r); }
       r.m += 1;
-      if (o.winner) { if (o.winner === t) r.w += 1; else r.l += 1; }
+      if (o.winner) { if (o.winner === name) r.w += 1; else r.l += 1; }
       else if (o.tie) r.t += 1;
       else if (o.draw) r.d += 1;
       else r.nr += 1;

@@ -6,11 +6,14 @@ import { date, dec, num, overs } from '../format.js';
 import { completeSeasons, isComplete, statsSeo, statsTabs } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import DataTable from '../components/DataTable.jsx';
+import { useTabScroll } from '../useTabScroll.js';
 import CompPicker from '../components/CompPicker.jsx';
 import { PlayerLink, ResultList, Team, Teams as TeamList } from '../components/Bits.jsx';
 
+// On phones: a player's main team, and how many others
+const mainTeam = (r) => <><Team name={r.t[0]} />{r.t.length > 1 && ` +${r.t.length - 1}`}</>;
 const nameCol = { key: 'name', label: 'Player', text: true, get: (r) => r.n, render: (r) => <PlayerLink id={r.id} name={r.n} /> };
-const teamCol = { key: 'team', label: 'Team', text: true, get: (r) => r.t.join(', '), render: (r) => <span className="team-cell"><TeamList list={r.t} /></span> };
+const teamCol = { key: 'team', label: 'Team', text: true, under: mainTeam, get: (r) => r.t.join(', '), render: (r) => <span className="team-cell"><TeamList list={r.t} /></span> };
 const matchesCol = { key: 'm', label: 'M', title: 'Matches', get: (r) => r.m };
 
 function battingColumns() {
@@ -207,21 +210,21 @@ function Seasons({ comp }) {
       <div className="season-grid">
         <section>
           <h4>Most runs</h4>
-          <table className="data compact">
-            <thead><tr><th className="text">Player</th><th className="num">Inn</th><th className="num">Runs</th><th className="num">HS</th><th className="num">Avg</th><th className="num">SR</th></tr></thead>
+          <div className="table-wrap"><table className="data compact">
+            <thead><tr><th className="text stick">Player</th><th className="num">Inn</th><th className="num">Runs</th><th className="num">HS</th><th className="num">Avg</th><th className="num">SR</th></tr></thead>
             <tbody>{season.runs.map((p) => (
-              <tr key={p.id}><td className="text"><PlayerLink id={p.id} name={p.n} /></td><td className="num">{p.inn}</td><td className="num">{p.r}</td><td className="num">{p.hs}</td><td className="num">{dec(p.avg)}</td><td className="num">{dec(p.sr)}</td></tr>
+              <tr key={p.id}><td className="text stick"><PlayerLink id={p.id} name={p.n} /></td><td className="num">{p.inn}</td><td className="num">{p.r}</td><td className="num">{p.hs}</td><td className="num">{dec(p.avg)}</td><td className="num">{dec(p.sr)}</td></tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </section>
         <section>
           <h4>Most wickets</h4>
-          <table className="data compact">
-            <thead><tr><th className="text">Player</th><th className="num">{comp.ballsOnly ? 'Balls' : 'Overs'}</th><th className="num">Wkts</th><th className="num">Avg</th><th className="num">Econ</th></tr></thead>
+          <div className="table-wrap"><table className="data compact">
+            <thead><tr><th className="text stick">Player</th><th className="num">{comp.ballsOnly ? 'Balls' : 'Overs'}</th><th className="num">Wkts</th><th className="num">Avg</th><th className="num">Econ</th></tr></thead>
             <tbody>{season.wickets.map((p) => (
-              <tr key={p.id}><td className="text"><PlayerLink id={p.id} name={p.n} /></td><td className="num">{overs(p.balls, comp.ballsOnly)}</td><td className="num">{p.wk}</td><td className="num">{dec(p.avg)}</td><td className="num">{dec(p.econ)}</td></tr>
+              <tr key={p.id}><td className="text stick"><PlayerLink id={p.id} name={p.n} /></td><td className="num">{overs(p.balls, comp.ballsOnly)}</td><td className="num">{p.wk}</td><td className="num">{dec(p.avg)}</td><td className="num">{dec(p.econ)}</td></tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </section>
       </div>
     </div>
@@ -257,7 +260,7 @@ function AllTime({ comp, view }) {
   if (!data) return <p className="loading">Loading all-time figures…</p>;
 
   const name = { key: 'name', label: 'Player', text: true, get: (r) => r.n, render: (r) => <PlayerLink id={r.id} name={r.n} /> };
-  const teamC = { key: 'team', label: 'Team', text: true, get: (r) => r.t.join(', '), render: (r) => <span className="team-cell"><TeamList list={r.t} /></span> };
+  const teamC = { key: 'team', label: 'Team', text: true, under: mainTeam, get: (r) => r.t.join(', '), render: (r) => <span className="team-cell"><TeamList list={r.t} /></span> };
   const m = { key: 'm', label: 'M', title: 'Matches', get: (r) => r.m };
   const src = { key: 'src', label: 'Source', text: true, get: (r) => r.src, render: (r) => <span className={`src-tag src-${r.src}`} title={r.asof ? `Wikipedia figures as of ${date(r.asof)}` : undefined}>{SRC_LABEL[r.src]}</span> };
   const batting = [
@@ -324,6 +327,7 @@ export default function Stats() {
   const tabs = comp ? statsTabs(comp) : [['batting']];
   const tab = params.tab || tabs[0][0];
   useSeo(comp && tabs.some(([t]) => t === tab) ? statsSeo(comp, tab) : null);
+  const tabsRef = useTabScroll(`${comp && comp.id}/${tab}`);
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const playerTab = ['batting', 'bowling', 'fielding'].includes(tab);
@@ -354,7 +358,7 @@ export default function Stats() {
         </div>
         <CompPicker value={comp.id} onChange={(id) => navigate(`/stats/${id}`)} label="Switch competition" />
       </div>
-      <nav className="tabs" aria-label={`${comp.name} sections`}>
+      <nav className="tabs" ref={tabsRef} aria-label={`${comp.name} sections`}>
         {tabs.map(([t, label]) => (
           <NavLink key={t} to={`/stats/${comp.id}/${t}${playerTab && ['batting', 'bowling', 'fielding'].includes(t) && era === 'bbb' && hasCareers ? '?era=bbb' : ''}`} className={t === tab ? 'active' : ''} end>{label}</NavLink>
         ))}

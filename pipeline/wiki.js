@@ -67,7 +67,7 @@ async function cricinfoTitles() {
     const cid = String(b.cid.value).trim();
     if (!/^\d+$/.test(cid)) continue;
     const title = b.title.value;
-    if (/^list of /i.test(title)) continue; // a team list, not the player's own page
+    if (isListPage(title)) continue;
     if (!byTitle.has(title)) byTitle.set(title, new Set());
     byTitle.get(title).add(cid);
     const file = b.image && commonsFileName(b.image.value);
@@ -92,6 +92,9 @@ export function chunks(arr, n) {
   for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
   return out;
 }
+
+// A team list, not the player's own page. A player's title can also redirect to one.
+export const isListPage = (title) => /^list of /i.test(title);
 
 // Resolve normalization/redirects so results map back to the titles we asked for.
 function finalTitleMap(query, asked) {
@@ -173,6 +176,7 @@ export async function fetchWikiCareers({ cacheDir }) {
   const result = new Map();
   const rejected = [];
   for (const [asked, { final }] of revs) {
+    if (isListPage(final)) continue;
     const entry = cache[final];
     if (!entry || !entry.d) continue;
     if (entry.d.rejected) rejected.push(`${final} — ${entry.d.rejected.join('; ')}`);

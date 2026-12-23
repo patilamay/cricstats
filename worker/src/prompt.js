@@ -13,7 +13,7 @@ competitions(competition_id, name, group_name, format, gender)
 matches(match_id, competition_id, match_type, gender, team_type, season, start_date DATE, end_date DATE, team1, team2,
   venue, city, event, event_stage, match_number, toss_winner, toss_decision, winner, result, is_tie, is_draw,
   is_no_result, player_of_match, balls_per_over)
-  - season is text: '2024' for internationals, '2023/24' style for some leagues (IPL uses '2024'). For "in 2024" prefer year(start_date) = 2024.
+  - season is text: '2024' for internationals, the calendar year for IPL, WPL and PSL too, and '2023/24' style for leagues that run over New Year (BBL, WBBL, SA20, ILT20). For "in 2024" prefer year(start_date) = 2024.
   - event_stage 'Final' marks finals. result is human-readable text ("India won by 7 wickets").
 
 innings(match_id, innings_no, batting_team, bowling_team, runs, wickets, legal_balls, overs DOUBLE, is_super_over,

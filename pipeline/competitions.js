@@ -3,7 +3,9 @@
 // (tests, odis, t20s) are split into separate competitions by `gender`.
 //
 // format:    used for labels and which leaderboards make sense
-// seasonBy:  'season' uses info.season (leagues), 'year' uses the first match date
+// seasonBy:  'season' uses info.season, for leagues that run over New Year; 'year' uses the first match
+//            date, for internationals and for leagues played within one year (Cricsheet calls IPL 2020
+//            "2020/21", and splits PSL 2020 and 2021 over three labels)
 // event:     a league's name inside Cricsheet's files, to sort matches from its mixed "recently added" files
 // ballsOnly: show bowling in balls rather than overs (The Hundred)
 
@@ -19,11 +21,11 @@ export const COMPETITIONS = [
   { id: 't20i-w', name: "Women's T20Is", short: 'T20Is', group: "Women's internationals", zip: 't20s_female_json.zip', format: 'T20', gender: 'female', seasonBy: 'year' },
 
   // Leagues
-  { id: 'ipl', name: 'Indian Premier League', short: 'IPL', group: 'Leagues', zip: 'ipl_male_json.zip', event: 'Indian Premier League', format: 'T20', gender: 'male', seasonBy: 'season' },
-  { id: 'wpl', name: "Women's Premier League", short: 'WPL', group: 'Leagues', zip: 'wpl_female_json.zip', event: "Women's Premier League", format: 'T20', gender: 'female', seasonBy: 'season' },
+  { id: 'ipl', name: 'Indian Premier League', short: 'IPL', group: 'Leagues', zip: 'ipl_male_json.zip', event: 'Indian Premier League', format: 'T20', gender: 'male', seasonBy: 'year' },
+  { id: 'wpl', name: "Women's Premier League", short: 'WPL', group: 'Leagues', zip: 'wpl_female_json.zip', event: "Women's Premier League", format: 'T20', gender: 'female', seasonBy: 'year' },
   { id: 'bbl', name: 'Big Bash League', short: 'BBL', group: 'Leagues', zip: 'bbl_male_json.zip', event: 'Big Bash League', format: 'T20', gender: 'male', seasonBy: 'season' },
   { id: 'wbbl', name: "Women's Big Bash League", short: 'WBBL', group: 'Leagues', zip: 'wbb_female_json.zip', event: "Women's Big Bash League", format: 'T20', gender: 'female', seasonBy: 'season' },
-  { id: 'psl', name: 'Pakistan Super League', short: 'PSL', group: 'Leagues', zip: 'psl_male_json.zip', event: 'Pakistan Super League', format: 'T20', gender: 'male', seasonBy: 'season' },
+  { id: 'psl', name: 'Pakistan Super League', short: 'PSL', group: 'Leagues', zip: 'psl_male_json.zip', event: 'Pakistan Super League', format: 'T20', gender: 'male', seasonBy: 'year' },
   { id: 'cpl', name: 'Caribbean Premier League', short: 'CPL', group: 'Leagues', zip: 'cpl_male_json.zip', event: 'Caribbean Premier League', format: 'T20', gender: 'male', seasonBy: 'season' },
   { id: 'sa20', name: 'SA20', short: 'SA20', group: 'Leagues', zip: 'sat_male_json.zip', event: 'SA20', format: 'T20', gender: 'male', seasonBy: 'season' },
   { id: 'ilt20', name: 'International League T20', short: 'ILT20', group: 'Leagues', zip: 'ilt_male_json.zip', event: 'International League T20', format: 'T20', gender: 'male', seasonBy: 'season' },

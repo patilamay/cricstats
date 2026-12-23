@@ -63,7 +63,7 @@ export default function Player() {
             <table className="data">
               <thead>
                 <tr>
-                  <th className="text" scope="col">Format</th>
+                  <th className="text stick" scope="col">Format</th>
                   <th className="num" scope="col" title="Matches">M</th><th className="num" scope="col">Runs</th>
                   <th className="num" scope="col" title="Batting average">Avg</th><th className="num" scope="col">100</th>
                   <th className="num" scope="col">50</th><th className="num" scope="col" title="Highest score">HS</th>
@@ -77,7 +77,7 @@ export default function Player() {
                   const r = career[c.id];
                   return (
                     <tr key={c.id}>
-                      <td className="text"><Link to={`/stats/${c.id}/batting`}>{c.name}</Link></td>
+                      <td className="text stick"><Link to={`/stats/${c.id}/batting`}>{c.name}</Link></td>
                       <td className="num">{r.m}</td><td className="num strong">{num(r.r)}</td><td className="num">{dec(r.avg)}</td>
                       <td className="num">{r.c100}</td><td className="num">{r.c50}</td><td className="num">{r.hs == null ? '–' : `${r.hs}${r.hsNo ? '*' : ''}`}</td>
                       <td className="num strong">{r.wk}</td><td className="num">{dec(r.bavg)}</td><td className="num">{dec(r.econ)}</td>
@@ -103,7 +103,7 @@ export default function Player() {
             <table className="data">
               <thead>
                 <tr>
-                  <th className="text" scope="col">Competition</th>
+                  <th className="text stick" scope="col">Competition</th>
                   <th className="num" scope="col" title="Matches">M</th><th className="num" scope="col" title="Innings">Inn</th>
                   <th className="num" scope="col" title="Not outs">NO</th><th className="num" scope="col">Runs</th>
                   <th className="num" scope="col" title="Highest score">HS</th><th className="num" scope="col" title="Average">Avg</th>
@@ -117,7 +117,7 @@ export default function Player() {
                   const b = s.b;
                   return (
                     <tr key={c.id}>
-                      <td className="text"><Link to={`/stats/${c.id}`}>{c.name}</Link></td>
+                      <td className="text stick"><Link to={`/stats/${c.id}`}>{c.name}</Link></td>
                       <td className="num">{s.m}</td><td className="num">{b.inn}</td><td className="num">{b.no}</td>
                       <td className="num strong">{num(b.r)}</td><td className="num">{b.hs}{b.hsNo ? '*' : ''}</td>
                       <td className="num">{dec(b.avg)}</td><td className="num">{dec(b.sr)}</td>
@@ -138,7 +138,7 @@ export default function Player() {
             <table className="data">
               <thead>
                 <tr>
-                  <th className="text" scope="col">Competition</th>
+                  <th className="text stick" scope="col">Competition</th>
                   <th className="num" scope="col" title="Innings">Inn</th><th className="num" scope="col">Overs</th>
                   <th className="num" scope="col" title="Maidens">Mdns</th><th className="num" scope="col">Runs</th>
                   <th className="num" scope="col">Wkts</th><th className="num" scope="col" title="Best bowling in an innings">BBI</th>
@@ -151,7 +151,7 @@ export default function Player() {
                   const w = p.comps[c.id].w;
                   return (
                     <tr key={c.id}>
-                      <td className="text"><Link to={`/stats/${c.id}/bowling`}>{c.name}</Link></td>
+                      <td className="text stick"><Link to={`/stats/${c.id}/bowling`}>{c.name}</Link></td>
                       <td className="num">{w.inn}</td><td className="num">{overs(w.balls, c.ballsOnly)}</td>
                       <td className="num">{w.md}</td><td className="num">{num(w.r)}</td><td className="num strong">{w.wk}</td>
                       <td className="num">{w.bbi || '–'}</td><td className="num">{dec(w.avg)}</td><td className="num">{dec(w.econ)}</td>
