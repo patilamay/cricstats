@@ -409,7 +409,7 @@ td.src-cell { color: var(--muted); font-size: 0.85rem; white-space: normal; min-
 .summary-score { font: 600 1.35rem/1 var(--display); }
 .summary-perf p { margin: 0 0 0.3rem; }
 .perf-label { display: inline-block; min-width: 6.5rem; color: var(--muted); font-size: 0.85rem; }
-.perf { margin-right: 1rem; white-space: nowrap; }
+.perf { display: inline-block; margin-right: 1rem; white-space: nowrap; }
 .perf a { font-weight: 600; color: var(--ink); text-decoration: none; }
 .perf a:hover { color: var(--coral-ink); }
 .show-more { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }

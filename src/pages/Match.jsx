@@ -70,7 +70,8 @@ function Innings({ inn, ballsOnly }) {
 // performers), or the full scorecard where Wikipedia records one.
 function HistoryMatch({ m }) {
   const perf = (b) => <><PlayerLink id={b.id} name={b.name} /> {b.runs}{b.no ? '*' : ''}{b.balls != null ? <span className="muted"> ({b.balls})</span> : null}</>;
-  const wikiUrl = m.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(m.article.replace(/ /g, '_'))}` : null;
+  // m.rev: the exact version used, for articles that no longer have the scorecard
+  const wikiUrl = m.rev ? `https://en.wikipedia.org/w/index.php?oldid=${m.rev}` : m.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(m.article.replace(/ /g, '_'))}` : null;
   return (
     <div className="page match-page">
       <header className="match-head">

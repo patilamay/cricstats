@@ -16,7 +16,7 @@ Ideas and decisions parked for later. Newest at the top of each section.
 - **Depending on Cricsheet and Wikipedia.** Safeguards to add:
   - source "adapters" so another source can replace one that disappears;
   - a "known gaps" note on the About page.
-- **Historical results gaps:** about 334 of ~361 Ashes Tests have results, so win/loss facts are avoided.
+- **Historical results gaps:** all 366 England v Australia Tests now have results. 32 of them (1950–51, 1953, 1958–59, 1965–66, 1970–71, 1974–75) come from `pipeline/data/ashes-gaps.json`, because their scorecards were removed from Wikipedia in March 2026. Other teams' older Tests may still have gaps, so win/loss facts are avoided.
 - **Eoin Morgan's team** shows "Ireland, Kolkata Knight Riders" rather than England first.
 - **Player photos** come from Wikidata's "image" (P18) on Wikimedia Commons; players without one show
   initials. Could add a manual override list for wrong or missing photos.
