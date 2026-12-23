@@ -63,7 +63,7 @@ jobs:
               base="${PR_BASE:-$BEFORE}"
               if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
                 full=true
-              elif git diff --name-only "$base" HEAD | grep -qE '^(pipeline/|package(-lock)?\.json$)'; then
+              elif git diff --name-only "$base" HEAD | grep -v '^pipeline/test/' | grep -qE '^(pipeline/|package-lock\.json$)'; then
                 echo "The data pipeline changed, so the data is rebuilt."
                 full=true
               fi ;;

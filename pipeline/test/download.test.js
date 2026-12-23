@@ -41,6 +41,11 @@ test('gives up with an error after four bad zips', async (t) => {
   assert.equal(r.calls, 4);
 });
 
+test('the error says what a web page sent instead of a zip said', async (t) => {
+  const r = await run(t, [reply('<html><style>a{}</style><title>Too many requests</title><p>Slow down</p></html>')], checkZip);
+  assert.match(r.error.message, /a web page saying: "Too many requests Slow down"/);
+});
+
 test('HTTP errors are retried; a 404 is not', async (t) => {
   const busy = await run(t, [reply('', 503), reply('a,b')]);
   assert.equal(busy.ok, true);
