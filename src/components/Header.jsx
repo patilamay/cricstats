@@ -38,7 +38,7 @@ function Account() {
   );
 }
 
-const SECTIONS = [['/ask', 'Ask'], ['/results', 'Results'], ['/series', 'Results'], ['/stats', 'Stats'], ['/players', 'Players'], ['/player', 'Players'], ['/match', 'Results'], ['/glossary', 'Glossary'], ['/about', 'About'], ['/privacy', 'Privacy']];
+const SECTIONS = [['/ask', 'Ask'], ['/results', 'Results'], ['/series', 'Results'], ['/stats', 'Stats'], ['/players', 'Players'], ['/player', 'Players'], ['/match', 'Results'], ['/glossary', 'Glossary'], ['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']];
 
 export default function Header() {
   const [open, setOpen] = useState(false);

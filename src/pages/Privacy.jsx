@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ANALYTICS_TOKEN } from '../analytics.js';
 import { useAuth } from '../auth.jsx';
 import { pageSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
@@ -24,12 +25,17 @@ export default function Privacy() {
   return (
     <div className="page prose privacy-page">
       <h1>Privacy and your data</h1>
+      <p className="muted">Last updated 23 December 2026</p>
       <p>CricStats is a free hobby site. You can browse every page and ask questions without an account. Signing in is optional and only used to save your Ask conversations.</p>
 
       <h2>Without an account</h2>
       <ul>
-        <li>Nothing about you is stored. There are no ads, no analytics and no tracking cookies.</li>
-        <li>When you type a question on the <Link to="/ask">Ask</Link> page, the question and the first rows of its answer are sent to Anthropic's Claude model to work out the query and write the answer sentence. They are not stored by this site. Your internet address is used briefly to limit how many questions can be asked per minute.</li>
+        <li>There are no ads and no tracking cookies, and we never sell data.</li>
+        {ANALYTICS_TOKEN
+          ? <li>We count visits with Cloudflare Web Analytics, to see which pages people use. It sets no cookies, stores nothing on your device and doesn't follow you to other sites. We only see totals, such as page views, never who you are.</li>
+          : <li>We don't use any visitor analytics.</li>}
+        <li>Your browser remembers a few choices on your own device, such as light or dark theme, the home page tables you picked and which facts you've seen. They aren't sent to us, and clearing your browser's site data removes them.</li>
+        <li>When you type a question on the <Link to="/ask">Ask</Link> page, the question, earlier questions in the same conversation and the first rows of the answer are sent to Anthropic's Claude model to work out the query and write the answer sentence. Without an account, this site doesn't store them. Please don't type in personal information. Your internet address is used briefly to limit how many questions can be asked per minute.</li>
       </ul>
 
       {enabled && (
@@ -64,8 +70,24 @@ export default function Privacy() {
         </>
       )}
 
-      <h2>Contact</h2>
-      <p>Questions or a data request: open an issue on the site's <a href="https://github.com/patilamay/cricstats/issues">GitHub page</a>.</p>
+      <h2>Companies that help run the site</h2>
+      <p>Like any website, these services see your internet address and basic browser details when your browser contacts them. Each handles them under its own privacy policy, and they may process data outside your country.</p>
+      <ul>
+        <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> hosts the pages.</li>
+        <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> passes on Ask questions{ANALYTICS_TOKEN ? ' and counts visits' : ''}.</li>
+        <li><a href="https://www.anthropic.com/legal/privacy">Anthropic</a> provides the AI behind Ask. It gets your question from our server, not your internet address.</li>
+        <li><a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</a> serves the player photos.</li>
+        {enabled && <li><a href="https://supabase.com/privacy">Supabase</a> handles sign-in and stores saved conversations, and <a href="https://policies.google.com/privacy">Google</a> confirms who you are if you sign in.</li>}
+      </ul>
+
+      <h2>Your choices</h2>
+      <p>You can use the site without signing in. If you do sign in, you can see and delete your saved conversations and account yourself. Depending on where you live, you may also have legal rights to ask for a copy of your data, or to have it corrected or deleted.</p>
+
+      <h2>Changes</h2>
+      <p>If what we collect changes, this page will change too, with a new date at the top. See also the <Link to="/terms">terms of use</Link>.</p>
+
+      <h2 id="contact">Contact</h2>
+      <p>Open an issue on the site's <a href="https://github.com/patilamay/cricstats/issues">GitHub page</a>. Issues are public, so don't include personal details: just say you have a privacy or copyright request and we'll arrange a private way to talk.</p>
     </div>
   );
 }
