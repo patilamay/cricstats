@@ -39,7 +39,9 @@ export function compareData(live, next) {
     for (const [key, label] of [['matches', 'matches'], ['histMatches', 'older matches']]) {
       const was = c[key] || 0;
       const now = n[key] || 0;
-      if (was - now > Math.max(2, was * MATCH_SLACK)) problems.push(`${c.name}: ${was} ${label} before, ${now} now`);
+      // older matches newly left out because they were never official
+      const ruledOut = key === 'histMatches' ? Math.max(0, (n.unofficial || 0) - (c.unofficial || 0)) : 0;
+      if (was - now - ruledOut > Math.max(2, was * MATCH_SLACK)) problems.push(`${c.name}: ${was} ${label} before, ${now} now`);
     }
   }
   for (const [id, rows] of Object.entries(live.careers)) {

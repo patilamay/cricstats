@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { WIKI_FORMAT } from './careers.js';
 import { parseResult, fullInnings } from './history.js';
+import { isOfficialTest } from './test-status.js';
 
 const RECORDS_LIMIT = 25;
 const dayNum = (d) => Math.floor(Date.parse(d) / 86400000);
@@ -47,7 +48,9 @@ export function mergeHistory({ byComp, allSummaries, people, tmpOut, compMeta, e
     const inCricsheet = (m) => (m.cricinfo && csIds.has(m.cricinfo))
       || (csByTeams.get([...m.teams].sort().join('|')) || []).some((d) => Math.abs(d - dayNum(m.date)) <= 2);
 
-    const extra = list.filter((m) => !inCricsheet(m));
+    const older = list.filter((m) => !inCricsheet(m));
+    const extra = compId === 'test-m' ? older.filter(isOfficialTest) : older;
+    const unofficial = older.length - extra.length;
     const results = readJson(path.join(base, 'results.json'), []);
     const records = readJson(path.join(base, 'records.json'), null);
     const teams = readJson(path.join(base, 'teams.json'), []);
@@ -128,11 +131,12 @@ export function mergeHistory({ byComp, allSummaries, people, tmpOut, compMeta, e
     writeJson(path.join(base, 'teams.json'), teams);
 
     const cm = compMeta.find((c) => c.id === compId);
+    if (cm && unofficial) cm.unofficial = unofficial; // left out on purpose; check-data.js allows for it
     if (cm && extra.length) {
       cm.histMatches = extra.length;
       cm.firstMatch = extra.reduce((a, m) => (m.date < a ? m.date : a), cm.from || '9999');
     }
-    stats[compId] = { found: list.length, added: extra.length, full: extra.filter((m) => m.full).length };
+    stats[compId] = { found: list.length, added: extra.length, unofficial, full: extra.filter((m) => m.full).length };
   }
   return stats;
 }

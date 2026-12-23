@@ -21,7 +21,7 @@ const TEMPLATES = [
   'Template:Limited overs international',
   'Template:Cricket match batsman status', // full scorecards for notable matches
 ];
-const PARSER_VERSION = 8;
+const PARSER_VERSION = 9;
 // Ashes Tests whose scorecards were removed from Wikipedia in March 2026, taken from the last
 // versions that had them and checked against other sources (see "fixes" and "rev" in the file).
 const GAPS = new URL('./data/ashes-gaps.json', import.meta.url);

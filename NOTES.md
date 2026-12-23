@@ -3,12 +3,12 @@
 Ideas and decisions parked for later. Newest at the top of each section.
 
 ## Bugs to fix
-1. **Matches that aren't Tests are counted as men's Tests.** 125 of 2,738 (found December 2026), all from
-   Wikipedia's match boxes: mostly four-day matches such as Namibia v UAE, plus sides before they had
-   Test status (Ireland, Afghanistan, Zimbabwe, a few early Pakistan matches). They distort team totals and
-   the records: Ali Asad (UAE) and John Davison (Canada) are in the best bowling list. Career totals
-   are not affected. Fix: accept a match only if both teams had Test status on that date, with a test.
-   Check women's Tests, ODIs and T20Is for the same problem. (`classify` in `pipeline/matchbox.js`)
+1. **Matches in the wrong format's list.** Fixed for men's Tests (`pipeline/test-status.js`: 124 removed,
+   December 2026). The same problem remains in the ODI lists:
+   - at least 125 women's Twenty20 Asia Cup and East Asia Cup matches are listed as ODIs, because
+     `classify` in `pipeline/matchbox.js` reads "Asia Cup" as an ODI event; the men's East Asia Cup too;
+   - about 200 men's Challenge League matches are listed as ODIs, but those teams had no ODI status.
+   T20Is before 2019 (men) and July 2018 (women) between sides without T20I status need checking too.
 2. **Some tables are incomplete, and a label is not good enough.** The owner wants whole information.
    Affected: season tables, most sixes, the "Since 2001, in detail" tables, and any older matches still
    missing from results and records. Career runs, wickets and averages already cover whole careers.
