@@ -4,12 +4,13 @@ import { date, dec, num, overs } from '../format.js';
 import { flagCode } from '../flags.js';
 import { shortHow, shortTeam } from '../shortNames.js';
 import { clubColours } from '../teamColours.js';
+import { SPAN, formLine } from '../form.js';
 import { Flag } from './Bits.jsx';
 
 const level = (v, bowl) => (bowl ? (v >= 5 ? 'top' : v >= 3 ? 'mid' : 'low') : v >= 100 ? 'top' : v >= 50 ? 'mid' : 'low');
 const KEYS = { false: [['top', 'Hundred'], ['mid', 'Fifty'], ['low', 'Under 50']], true: [['top', '5 or more wickets'], ['mid', '3 or 4'], ['low', '2 or fewer']] };
 
-const Key = ({ bowl }) => <ul className="cc-key" aria-hidden="true">{KEYS[bowl].map(([k, l]) => <li key={k}><i className={`cc-${k}`} />{l}</li>)}</ul>;
+const Key = ({ bowl, form }) => <ul className={`cc-key${form ? ' is-faded' : ''}`} aria-hidden="true">{form && <li><i className="cc-key-form" />{bowl ? 'Wickets per innings' : 'Average'}, last {SPAN} innings</li>}{KEYS[bowl].map(([k, l]) => <li key={k}><i className={`cc-${k}`} />{l}</li>)}</ul>;
 const Seg = ({ label, value, options, onChange, always }) => (options.length < 2 && !always ? null
   : <div className="seg" role="group" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" className={v === value ? 'on' : ''} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}</div>);
 
@@ -168,7 +169,10 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
   useEffect(() => { setHot(null); if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth; }, [comp.id, isBowl, view, width]);
 
   const inn = view === 'innings';
-  const max = Math.max(...(inn ? list : years).map((x) => x.v));
+  const form = useMemo(() => formLine(list, isBowl), [list, isBowl]);
+  const max = Math.max(...(inn ? [...list.map((x) => x.v), ...(form || [])] : years.map((x) => x.v)));
+  const peak = form && form.reduce((b, v, i) => (v != null && (b < 0 || v > form[b]) ? i : b), -1);
+  const formDec = (v) => dec(v, isBowl ? 2 : 1);
   const best = list.reduce((a, b) => (b.v > a.v || (b.v === a.v && isBowl && b.runs < a.runs) ? b : a));
   const steps = isBowl ? [5, 10] : [50, 100, 200, 300];
   const lines = inn ? steps.filter((s) => s < max) : [];
@@ -179,9 +183,9 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
   const H = 210;
 
   const readout = shown
-    ? (inn ? <><b>{score(shown)}</b> {isBowl ? '' : `off ${shown.balls} balls `}v {shown.vs}, {date(shown.d)}</>
+    ? (inn ? <><b>{score(shown)}</b> {isBowl ? '' : `off ${shown.balls} balls `}v {shown.vs}, {date(shown.d)}{form && form[hot] != null && <span className="cc-read-form">{isBowl ? 'Wickets per innings' : 'Average'}, last {SPAN}: <b>{formDec(form[hot])}</b></span>}</>
       : <><b>{num(shown.v)} {isBowl ? 'wickets' : 'runs'}</b> in {shown.y}{shown.inn ? <>, {shown.inn} innings, average {isBowl ? dec(shown.v ? shown.runs / shown.v : null) : dec(shown.outs ? shown.v / shown.outs : null)}{!isBowl && shown.top ? `, ${shown.top} hundred${shown.top > 1 ? 's' : ''}` : ''}</> : ', did not play'}</>)
-    : (inn ? <><b>{isBowl ? 'Best' : 'Highest'}: {score(best)}</b> v {best.vs}, {date(best.d)}</>
+    : (inn ? <><b>{isBowl ? 'Best' : 'Highest'}: {score(best)}</b> v {best.vs}, {date(best.d)}{form && peak >= 0 && <span className="cc-read-form">Best form: {!isBowl && 'average '}<b>{formDec(form[peak])}</b>{isBowl && ' wickets per innings'} in {date(list[peak].d).replace(/^\d+ /, '')}</span>}</>
       : <><b>Best year: {num(bestYear.v)} {isBowl ? 'wickets' : 'runs'}</b> in {bestYear.y}</>);
 
   const pick = (e) => {
@@ -221,19 +225,25 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
       </div>
       <p className="cc-read" aria-live="polite">{readout}</p>
       <div className="cc-scroll" ref={scroller}>
-        <div className={`cc-plot ${inn ? 'is-innings' : 'is-years'}`} style={{ height: H, minWidth: inn ? list.length * 3 : years.length * 26 }}
+        <div className={`cc-plot ${inn ? 'is-innings' : 'is-years'}${inn && form ? ' has-form' : ''}`} style={{ height: H, minWidth: inn ? list.length * 3 : years.length * 26 }}
           tabIndex={0} role="img" aria-label={`${comp.name}: ${inn ? `${list.length} innings` : `${years.length} years`}. Use the arrow keys to read each bar.`}
           onPointerMove={pick} onPointerDown={pick} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null); }} onKeyDown={key} onClick={() => { if (inn && shown && window.matchMedia('(hover: hover)').matches) nav(`/match/${shown.mid}`); }}>
           {lines.map((s) => <span key={s} className="cc-line" style={{ bottom: `${(s * 100) / max}%` }}><em>{s}</em></span>)}
           {inn ? list.map((x, i) => <i key={i} className={`cc-${level(x.v, isBowl)}${i === hot ? ' hot' : ''}`} style={{ height: `${Math.max(1, (x.v * 100) / max)}%` }} />)
             : years.map((x, i) => <span key={x.y} className={`cc-year${i === hot ? ' hot' : ''}`}>{x.v > 0 && <b>{num(x.v)}</b>}<i className={x === bestYear ? 'cc-top' : 'cc-mid'} style={{ height: `${(x.v * 86) / max}%` }} /></span>)}
+          {inn && form && (
+            <svg className="cc-form" viewBox={`0 0 ${list.length} ${max}`} preserveAspectRatio="none" aria-hidden="true">
+              {['cc-form-edge', 'cc-form-line'].map((c) => <path key={c} className={c} d={form.map((v, i) => (v == null ? '' : `${i && form[i - 1] != null ? 'L' : 'M'}${i + 0.5} ${(max - v).toFixed(2)}`)).join('')} />)}
+            </svg>
+          )}
+          {inn && form && hot != null && form[hot] != null && <span className="cc-form-dot" style={{ left: `${((hot + 0.5) * 100) / list.length}%`, bottom: `${(form[hot] * 100) / max}%` }} />}
         </div>
         <div className={`cc-axis ${inn ? '' : 'is-years'}`} style={{ minWidth: inn ? list.length * 3 : years.length * 26 }} aria-hidden="true">
           {inn ? marks.map((k) => <span key={k.y} style={{ left: k.at }}>{k.y}</span>)
             : years.map((x) => <span key={x.y}>{x.y.slice(years.length > 14 ? 2 : 0).replace(/^(\d\d)$/, '’$1')}</span>)}
         </div>
       </div>
-      {inn && <Key bowl={isBowl} />}
+      {inn && <Key bowl={isBowl} form={form} />}
     </section>
   );
 }
