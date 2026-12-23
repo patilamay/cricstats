@@ -2,6 +2,21 @@
 
 Ideas and decisions parked for later. Newest at the top of each section.
 
+## Bugs to fix
+1. **Matches that aren't Tests are counted as men's Tests.** 125 of 2,738 (found December 2026), all from
+   Wikipedia's match boxes: mostly four-day matches such as Namibia v UAE, plus sides before they had
+   Test status (Ireland, Afghanistan, Zimbabwe, a few early Pakistan matches). They distort team totals and
+   the records: Ali Asad (UAE) and John Davison (Canada) are in the best bowling list. Career totals
+   are not affected. Fix: accept a match only if both teams had Test status on that date, with a test.
+   Check women's Tests, ODIs and T20Is for the same problem. (`classify` in `pipeline/matchbox.js`)
+2. **Some tables are incomplete, and a label is not good enough.** The owner wants whole information.
+   Affected: season tables, most sixes, the "Since 2001, in detail" tables, and any older matches still
+   missing from results and records. Career runs, wickets and averages already cover whole careers.
+   - Find a source with full scorecards for older matches that we are allowed to use (licensed or open).
+   - Count what is missing per format and year against the official match numbers.
+   - Until a table is complete, decide whether to hide it.
+   - The About page wrongly says the batting, bowling and fielding tables are all ball-by-ball only.
+
 ## Ask page
 - **Loading animations: polish.** They work and are themed (bowling, batting, fielding, stadium),
   but could be smoother: proper run-up and delivery stride for the bowler, follow-through on the
