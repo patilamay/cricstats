@@ -167,17 +167,21 @@ export function seasonYear(title, month) {
   return month >= 7 ? first : first + 1;
 }
 
+// Full or shortened month names: "December", "Dec", "Sept."
+const MONTH_RE = new RegExp(`\\b(${MONTHS.map((n) => (n === 'september' ? 'sep(?:t(?:ember)?)?' : n.length > 3 ? `${n.slice(0, 3)}(?:${n.slice(3)})?` : n)).join('|')})\\b`, 'i');
+const monthNumber = (name) => MONTHS.findIndex((n) => n.startsWith(name.slice(0, 3).toLowerCase())) + 1;
+
 export function parseDate(v, title) {
   const s = clean(v).replace(/\(.*?\)/g, ' ');
   const day = /\b(\d{1,2})(?:st|nd|rd|th)?\b/.exec(s);
-  const mon = new RegExp(`\\b(${MONTHS.join('|')})\\b`, 'i').exec(s);
+  const mon = MONTH_RE.exec(s);
   let yr = /\b(18[5-9]\d|19\d\d|20\d\d)\b/.exec(s);
   if (!yr && mon && title) {
-    const y = seasonYear(title, MONTHS.indexOf(mon[1].toLowerCase()) + 1);
+    const y = seasonYear(title, monthNumber(mon[1]));
     if (y) yr = [String(y), String(y)];
   }
   if (!yr) return null;
-  const mo = mon ? MONTHS.indexOf(mon[1].toLowerCase()) + 1 : 1;
+  const mo = mon ? monthNumber(mon[1]) : 1;
   const d = day && (!mon || day.index < mon.index + 20) ? Math.min(31, Number(day[1])) : 1;
   return `${yr[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }

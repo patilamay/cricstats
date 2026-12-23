@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { WIKI_FORMAT } from './careers.js';
-import { parseResult, fullInnings } from './history.js';
+import { dedupe, parseResult, fullInnings } from './history.js';
+import { isOfficial } from './official.js';
 
 const RECORDS_LIMIT = 25;
 const dayNum = (d) => Math.floor(Date.parse(d) / 86400000);
@@ -22,12 +23,36 @@ export function historyId(m) {
 // innings total as a scorecard string, e.g. 245 or 425/8d
 const total = (i) => `${i.r}${i.w < 10 ? `/${i.w}` : ''}${i.dec ? 'd' : ''}`;
 
-export function mergeHistory({ byComp, allSummaries, people, tmpOut, compMeta, exporter }) {
+// Twenty20 tournaments whose names say "Asia Cup", which otherwise means one-day matches.
+const T20_CUP = /twenty20|\bt20\b|^(2016|2022|2025) asia cup/i;
+
+// Moves T20 matches out of the one-day lists. Returns the new lists and how many left each one.
+export function sortFormats(byComp) {
+  const out = new Map(byComp);
+  const moved = {};
+  for (const [odi, t20] of [['odi-m', 't20i-m'], ['odi-w', 't20i-w']]) {
+    const isT20 = (m) => T20_CUP.test(m.article || '');
+    const list = byComp.get(odi) || [];
+    const wrong = list.filter(isT20);
+    if (!wrong.length) continue;
+    moved[odi] = wrong.length;
+    out.set(odi, list.filter((m) => !isT20(m)));
+    out.set(t20, dedupe([...(byComp.get(t20) || []), ...wrong.map((m) => ({ ...m, comp: t20 }))]).sort((a, b) => a.date.localeCompare(b.date)));
+  }
+  return { byComp: out, moved };
+}
+
+export function mergeHistory({ byComp: found, allSummaries, people, tmpOut, compMeta, exporter }) {
   // Wikipedia article title -> site player id, to link top performers to player pages.
   const byTitle = new Map();
   for (const [id, p] of people) if (p.wiki) byTitle.set(p.wiki, id);
   const linkId = (title) => (title ? byTitle.get(title) || null : null);
 
+  const { byComp, moved } = sortFormats(found);
+  // Every Cricsheet international, to spot one that Wikipedia's copy puts in the wrong format.
+  const dayKey = (comp, m) => `${comp.slice(-1)}|${m.date}|${[...m.teams].sort().join('|')}`;
+  const cricsheet = new Map(); // same teams, same day, same sex -> format
+  for (const s of allSummaries) if (WIKI_FORMAT[s.c]) cricsheet.set(dayKey(s.c, s), s.c);
   const stats = {};
   for (const [compId, list] of byComp) {
     if (!WIKI_FORMAT[compId]) continue;
@@ -47,7 +72,9 @@ export function mergeHistory({ byComp, allSummaries, people, tmpOut, compMeta, e
     const inCricsheet = (m) => (m.cricinfo && csIds.has(m.cricinfo))
       || (csByTeams.get([...m.teams].sort().join('|')) || []).some((d) => Math.abs(d - dayNum(m.date)) <= 2);
 
-    const extra = list.filter((m) => !inCricsheet(m));
+    const older = list.filter((m) => !inCricsheet(m));
+    const extra = older.filter((m) => isOfficial(compId, m) && !cricsheet.has(dayKey(compId, m)));
+    const leftOut = older.length - extra.length + (moved[compId] || 0);
     const results = readJson(path.join(base, 'results.json'), []);
     const records = readJson(path.join(base, 'records.json'), null);
     const teams = readJson(path.join(base, 'teams.json'), []);
@@ -128,11 +155,12 @@ export function mergeHistory({ byComp, allSummaries, people, tmpOut, compMeta, e
     writeJson(path.join(base, 'teams.json'), teams);
 
     const cm = compMeta.find((c) => c.id === compId);
+    if (cm && leftOut) cm.leftOut = leftOut; // not official, or another format; check-data.js allows for it
     if (cm && extra.length) {
       cm.histMatches = extra.length;
       cm.firstMatch = extra.reduce((a, m) => (m.date < a ? m.date : a), cm.from || '9999');
     }
-    stats[compId] = { found: list.length, added: extra.length, full: extra.filter((m) => m.full).length };
+    stats[compId] = { found: list.length, added: extra.length, leftOut, full: extra.filter((m) => m.full).length };
   }
   return stats;
 }

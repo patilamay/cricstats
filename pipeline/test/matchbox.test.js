@@ -173,3 +173,11 @@ test('extractFromArticle keeps Tests, drops tour games', async () => {
   assert.equal(out[0].comp, 'test-m');
   assert.equal(out[0].article, 'English cricket team in Australia in 1876–77');
 });
+
+test('shortened month names are read, not taken as January', () => {
+  assert.equal(parseDate('12–15 Dec 1952 <br> (4-day match)'), '1952-12-12');
+  assert.equal(parseDate('3 Sept. 1999'), '1999-09-03');
+  assert.equal(parseDate('28 November–1 December 1952'), '1952-11-28');
+  assert.equal(parseDate('5 May 2001'), '2001-05-05');
+  assert.equal(parseDate('24 Feb', 'England in Australia in 1932–33'), '1933-02-24');
+});

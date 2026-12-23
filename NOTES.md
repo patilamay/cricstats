@@ -2,6 +2,19 @@
 
 Ideas and decisions parked for later. Newest at the top of each section.
 
+## Bugs to fix
+1. **Wrong dates in women's ODIs.** 13 matches in 5 series (2005-2008, e.g. England v New Zealand,
+   February 2008) share one date per series, because Wikipedia's boxes do. Correct them by hand.
+   (Unofficial matches and matches in the wrong format's list were fixed in December 2026: see
+   `pipeline/official.js`. Update its periods when the ICC changes who has ODI status.)
+2. **Some tables are incomplete, and a label is not good enough.** The owner wants whole information.
+   Affected: season tables, most sixes, the "Since 2001, in detail" tables, and any older matches still
+   missing from results and records. Career runs, wickets and averages already cover whole careers.
+   - Find a source with full scorecards for older matches that we are allowed to use (licensed or open).
+   - Count what is missing per format and year against the official match numbers.
+   - Until a table is complete, decide whether to hide it.
+   - The About page wrongly says the batting, bowling and fielding tables are all ball-by-ball only.
+
 ## Ask page
 - **Loading animations: polish.** They work and are themed (bowling, batting, fielding, stadium),
   but could be smoother: proper run-up and delivery stride for the bowler, follow-through on the

@@ -36,3 +36,11 @@ test('missing career tables and vanished players are reported', () => {
   assert.deepEqual(compareData(data(), { ...data(), careers: {} }), ["Men's Tests: career totals are missing"]);
   assert.match(compareData(data(), data({ players: 100 }))[0], /100 of 200 leading players are gone/);
 });
+
+test('older matches ruled out may leave, but only that many and only once', () => {
+  const [tests, ipl] = data().meta.competitions;
+  const next = (histMatches, leftOut) => data({ comps: [{ ...tests, histMatches, leftOut }, ipl] });
+  assert.deepEqual(compareData(data(), next(1575, 125)), []);
+  assert.equal(compareData(data(), next(1500, 125)).length, 1);
+  assert.equal(compareData(next(1700, 125), next(1575, 125)).length, 1);
+});
