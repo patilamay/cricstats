@@ -106,7 +106,7 @@ export function seriesSeo(s) {
   };
 }
 
-export const STATS_TABS = [
+const STATS_TABS = [
   ['batting', 'Batting'],
   ['bowling', 'Bowling'],
   ['fielding', 'Fielding'],
@@ -115,6 +115,17 @@ export const STATS_TABS = [
   ['seasons', 'Seasons'],
   ['results', 'Results'],
 ];
+// Tables built only from matches with full player data are hidden where some matches lack it, because a
+// season table or a most-sixes list with matches missing gives wrong answers.
+export const isComplete = (comp) => !comp.histMatches;
+// League seasons where Cricsheet lacks matches that were played (checked against Wikipedia, December 2026).
+const SHORT_SEASONS = {
+  wbbl: ['2015/16', '2016/17', '2017/18', '2019/20', '2020/21'],
+  bbl: ['2011/12', '2012/13', '2015/16'],
+  cpl: ['2013', '2014'],
+};
+export const completeSeasons = (comp, seasons) => seasons.filter((s) => !SHORT_SEASONS[comp.id]?.includes(s.key));
+export const statsTabs = (comp) => STATS_TABS.filter(([t]) => t !== 'seasons' || isComplete(comp));
 const STATS_TEXT = {
   batting: ['batting stats: most runs, averages and centuries', 'most runs, best averages, centuries and highest scores'],
   bowling: ['bowling stats: most wickets and averages', 'most wickets, best averages, economy rates and best figures'],

@@ -10,8 +10,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { date, num } from '../src/format.js';
 import {
-  DEFAULT_SITE_URL, NOT_FOUND, PAGES, STATS_TABS, inningsLine, matchInnings, matchSeo, pageSeo,
-  playerLines, playerName, playerSeo, seriesName, seriesSeo, statsSeo,
+  DEFAULT_SITE_URL, NOT_FOUND, PAGES, inningsLine, matchInnings, matchSeo, pageSeo,
+  playerLines, playerName, playerSeo, seriesName, seriesSeo, statsSeo, statsTabs,
 } from '../src/seo.js';
 
 const MAX_URLS = 45000; // sitemaps may hold 50,000 addresses each
@@ -95,8 +95,8 @@ export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log 
   };
   for (const c of competitions) {
     const rows = (c.alltime && tryRead(`alltime/${c.id}.json`)) || tryRead(`comp/${c.id}/stats.json`) || [];
-    const nav = list(STATS_TABS.map(([t, label]) => link(statsSeo(c, t).path, `${c.name}: ${label}`)));
-    for (const [tab] of STATS_TABS) {
+    const nav = list(statsTabs(c).map(([t, label]) => link(statsSeo(c, t).path, `${c.name}: ${label}`)));
+    for (const [tab] of statsTabs(c)) {
       const seo = statsSeo(c, tab);
       let main = '';
       if (LEADERS[tab]) {

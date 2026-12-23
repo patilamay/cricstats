@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from
 import { useComp, useMeta } from '../App.jsx';
 import { useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
-import { STATS_TABS, statsSeo } from '../seo.js';
+import { completeSeasons, isComplete, statsSeo, statsTabs } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import DataTable from '../components/DataTable.jsx';
 import CompPicker from '../components/CompPicker.jsx';
@@ -156,11 +156,10 @@ function Records({ comp }) {
         title="Best bowling figures" rows={data.bestFigures.slice(0, 10)}
         render={(r) => (<><span className="rec-val">{r.wkts}/{r.runs}</span><span className="rec-who"><PlayerLink id={r.id} name={r.name} /> <span className="muted"><Team name={r.team} /> v <Team name={r.opp} /></span></span>{when(r)}</>)}
       />
-      <RecordList
+      {isComplete(comp) && <RecordList
         title="Most sixes in an innings" rows={data.mostSixesInnings.slice(0, 10)}
         render={(r) => (<><span className="rec-val">{r.sixes}</span><span className="rec-who"><PlayerLink id={r.id} name={r.name} /> <span className="muted">{r.runs}{r.no ? '*' : ''} ({r.balls}b) v <Team name={r.opp} /></span></span>{when(r)}</>)}
-        note={data.allTime ? 'Ball-by-ball era only' : undefined}
-      />
+      />}
     </div>
     </>
   );
@@ -190,13 +189,14 @@ function Seasons({ comp }) {
   const [key, setKey] = useState(null);
   if (error) return <p className="notice">Seasons could not be loaded.</p>;
   if (!data) return <p className="loading">Loading seasons…</p>;
-  const season = data.find((s) => s.key === key) || data[0];
+  const seasons = completeSeasons(comp, data);
+  const season = seasons.find((s) => s.key === key) || seasons[0];
   if (!season) return <p className="muted">No seasons yet.</p>;
   const label = comp.group === 'Leagues' ? 'Season' : 'Year';
   return (
     <div className="seasons">
       <div className="season-picker" role="group" aria-label={`Choose a ${label.toLowerCase()}`}>
-        {data.map((s) => (
+        {seasons.map((s) => (
           <button key={s.key} type="button" className={s.key === season.key ? 'on' : ''} aria-pressed={s.key === season.key} onClick={() => setKey(s.key)}>{s.key}</button>
         ))}
       </div>
@@ -321,16 +321,17 @@ export default function Stats() {
   const meta = useMeta();
   const params = useParams();
   const comp = useComp(params.comp);
-  const tabs = STATS_TABS;
+  const tabs = comp ? statsTabs(comp) : [['batting']];
   const tab = params.tab || tabs[0][0];
   useSeo(comp && tabs.some(([t]) => t === tab) ? statsSeo(comp, tab) : null);
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const playerTab = ['batting', 'bowling', 'fielding'].includes(tab);
   // Competitions with Wikipedia careers offer two views of the player tables: whole careers (default),
-  // or only the ball-by-ball era, which has more columns (balls faced, strike rate, 4s, 6s, ...).
+  // or, once every match has full player data, a detailed one (balls faced, strike rate, 4s, 6s, ...).
   const hasCareers = !!(comp && comp.alltime);
-  const era = hasCareers && search.get('era') === 'bbb' ? 'bbb' : hasCareers ? 'full' : 'bbb';
+  const hasDetail = hasCareers && isComplete(comp);
+  const era = hasDetail && search.get('era') === 'bbb' ? 'bbb' : hasCareers ? 'full' : 'bbb';
   const needsRows = playerTab && era === 'bbb';
   const { data: rows, error } = useData(comp && needsRows ? `comp/${comp.id}/stats.json` : null);
 
@@ -361,10 +362,10 @@ export default function Stats() {
       <div className="tab-body">
         {playerTab && hasCareers && (
           <div className="era-switch">
-            <div className="season-picker" role="group" aria-label="Which matches">
+            {hasDetail && <div className="season-picker" role="group" aria-label="Which matches">
               <button type="button" className={era === 'full' ? 'on' : ''} aria-pressed={era === 'full'} onClick={() => setEra('full')}>Whole careers</button>
               <button type="button" className={era === 'bbb' ? 'on' : ''} aria-pressed={era === 'bbb'} onClick={() => setEra('bbb')}>Since {since.replace(/^\d+ \w+ /, '')}, in detail</button>
-            </div>
+            </div>}
             <p className="section-note">
               {era === 'full'
                 ? <>Every match of every career. Older matches come from players' Wikipedia pages, newer ones from ball-by-ball data, updated daily.</>

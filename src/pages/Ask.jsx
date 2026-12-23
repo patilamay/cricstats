@@ -17,15 +17,15 @@ import { useSeo } from '../useSeo.js';
 const EXTRA_IDEAS = [
   'Most ODI wickets for Australia',
   'Highest individual scores in Test cricket',
-  'Most sixes in a single T20I innings',
+  'Most sixes in a single IPL innings',
   'Most IPL runs for Mumbai Indians',
   'Most catches by a fielder in ODIs',
   'Best bowling figures in the IPL',
-  'Most T20I wickets in 2025',
+  'Most IPL wickets in 2025',
   "Most runs in women's ODIs",
 ];
 const IDEAS = [
-  ...EXAMPLES.filter((e) => !/Lord/i.test(e.q)).map((e) => ({ q: e.q, ex: e })),
+  ...EXAMPLES.filter((e) => !/Lord|T20I runs in/i.test(e.q)).map((e) => ({ q: e.q, ex: e })),
   ...EXTRA_IDEAS.map((q) => ({ q })),
 ];
 const MAJOR = new Set(['Afghanistan', 'Australia', 'Bangladesh', 'England', 'India', 'Ireland', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Zimbabwe']);
