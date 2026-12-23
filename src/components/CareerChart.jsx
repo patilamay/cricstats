@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { date, dec, num } from '../format.js';
+import { date, dec, num, overs } from '../format.js';
 import { flagCode } from '../flags.js';
 import { Flag } from './Bits.jsx';
 
@@ -40,26 +40,82 @@ export function ChartFilters({ comps, comp, onComp, bowl, onBowl, types }) {
 
 export const compWord = (comp) => (comp.group === 'Leagues' ? comp.short : comp.short.replace(/s$/, ''));
 
+const nth = (n) => (n === 1 ? '1st' : '2nd');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// The story of one innings, line by line. x holds the match details: { tm team, n that team's innings (1 or 2), first (it batted first),
+// tgt target, tot team total, wk wickets that fell, pos batting position, f4, s6, how, md maidens, city, res result, pom player of the match }.
+export function inningsStory(r, comp) {
+  const x = r.x || {};
+  const out = [];
+  if (x.tm) {
+    if (comp.id.startsWith('test')) out.push(r.bowl ? `Bowling in ${r.vs}’s ${nth(x.n)} innings` : `${x.tm}’s ${nth(x.n)} innings${x.tgt ? `, chasing ${x.tgt}` : ''}`);
+    else if (r.bowl) out.push(x.first ? 'Bowling first' : `Bowling second${x.tgt ? `, defending ${x.tgt - 1}` : ''}`);
+    else out.push(x.first ? 'Batting first' : `Batting second${x.tgt ? `, chasing ${x.tgt}` : ''}`);
+  }
+  if (r.bowl) {
+    out.push(`${comp.ballsOnly ? count(r.balls, 'ball') : `${overs(r.balls)} overs`}${x.md ? `, ${count(x.md, 'maiden')}` : ''}, economy ${dec(r.balls ? (r.runs * 6) / r.balls : null)}`);
+    if (r.v > 0 && x.wk) out.push(`${r.v} of the ${count(x.wk, 'wicket')} that fell`);
+  } else {
+    if (r.v > 0) out.push([x.f4 && count(x.f4, 'four'), x.s6 && (x.s6 === 1 ? '1 six' : `${x.s6} sixes`), r.balls && `strike rate ${dec((r.v * 100) / r.balls, 1)}`].filter(Boolean).join(', '));
+    if (r.v > 0 && x.tot) out.push(`${Math.round((r.v * 100) / x.tot)}% of the team’s ${x.tot}`);
+    if (x.pos) out.push(`${x.pos <= 2 ? 'Opened' : `Batted at ${x.pos}`}, ${x.how || (r.no ? 'not out' : 'out')}`);
+  }
+  if (x.res) out.push(`${x.res}${x.pom ? '. Player of the match' : ''}`);
+  return out;
+}
+
 // The last ten innings in one tournament. entries: oldest first, as in CareerChart; whole: we have every innings.
+// A mouse shows the story on hover and opens the scorecard on click; a tap shows the story, which has its own scorecard link.
 export function LastTen({ entries, comp, bowl, whole }) {
-  const list = entries.map((e) => (bowl ? { ...e, v: e.bowl[0], runs: e.bowl[1], bowl: true } : { ...e, v: e.bat[0], no: e.bat[2], bowl: false }));
+  const list = entries.map((e) => (bowl ? { ...e, v: e.bowl[0], runs: e.bowl[1], balls: e.bowl[2], bowl: true } : { ...e, v: e.bat[0], balls: e.bat[1], no: e.bat[2], bowl: false }));
   const max = Math.max(bowl ? 5 : 100, ...list.map((r) => r.v));
+  const [hot, setHot] = useState(null);
+  const touch = useRef(false);
+  const box = useRef(null);
+  useEffect(() => { setHot(null); }, [comp.id, bowl]);
+  useEffect(() => {
+    if (hot == null) return undefined;
+    const away = (e) => { if (!box.current.contains(e.target)) setHot(null); };
+    const esc = (e) => { if (e.key === 'Escape') setHot(null); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [hot]);
+  const share = (r) => Math.max(0.02, r.v / max);
+  const shown = hot == null ? null : list[hot];
+  const main = (r) => `${score(r)}${r.bowl ? '' : ` off ${count(r.balls, 'ball')}`}`;
+  const where = (r) => `v ${r.vs}${r.x && r.x.city ? `, ${r.x.city}` : ''}, ${date(r.d)}`;
   return (
     <section className="cc-card" aria-labelledby="p-form">
       <div className="cc-head"><div>
         <h2 id="p-form">Last {list.length} {compWord(comp)} innings{whole ? '' : ' we have'}</h2>
         <p className="muted">{date(list[0].d)} to {date(list[list.length - 1].d)}, newest on the right</p>
       </div></div>
-      <ol className="form-bars">
-        {list.map((r, i) => (
-          <li key={`${r.mid}-${i}`}>
-            <Link to={`/match/${r.mid}`} title={`${score(r)} v ${r.vs}, ${date(r.d)}`} aria-label={`${score(r)} against ${r.vs}, ${date(r.d)}`}>
-              <span className="form-plot"><b>{score(r)}</b><i className={`cc-${level(r.v, bowl)}`} style={{ height: `calc((100% - 1.5rem) * ${Math.max(0.02, r.v / max)})` }} /></span>
-              <span className="form-vs">{flagCode(r.vs) ? <Flag name={r.vs} /> : r.vs.split(' ').map((w) => w[0]).join('')}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <div className="form-box" ref={box} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null); }}>
+        <ol className="form-bars">
+          {list.map((r, i) => (
+            <li key={`${r.mid}-${i}`}>
+              <Link to={`/match/${r.mid}`} className={i === hot ? 'hot' : ''} aria-label={[main(r), where(r), ...inningsStory(r, comp)].join('. ')}
+                onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse'; }}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHot(i); }}
+                onFocus={() => { if (!touch.current) setHot(i); }}
+                onClick={(e) => { if (touch.current) { e.preventDefault(); setHot(i === hot ? null : i); } }}>
+                <span className="form-plot"><b>{score(r)}</b><i className={`cc-${level(r.v, bowl)}`} style={{ height: `calc((100% - 1.5rem) * ${share(r)})` }} /></span>
+                <span className="form-vs">{flagCode(r.vs) ? <Flag name={r.vs} /> : r.vs.split(' ').map((w) => w[0]).join('')}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        {shown && (
+          <div className={`form-tip${touch.current ? ' is-touch' : ''}`} style={{ '--x': `${((hot + 0.5) * 100) / list.length}%`, '--h': share(shown) }}>
+            <p className="form-tip-main"><b>{main(shown)}</b><span>{where(shown)}</span></p>
+            <ul>{inningsStory(shown, comp).map((l) => <li key={l}>{l}</li>)}</ul>
+            {touch.current && <Link to={`/match/${shown.mid}`}>Scorecard</Link>}
+          </div>
+        )}
+      </div>
+      <Key bowl={bowl} />
     </section>
   );
 }
