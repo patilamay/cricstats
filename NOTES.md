@@ -14,7 +14,6 @@ Ideas and decisions parked for later. Newest at the top of each section.
 
 ## Data
 - **Depending on Cricsheet and Wikipedia.** Safeguards to add:
-  - keep a snapshot of the raw downloads (in the release) so a bad day can be rolled back;
   - source "adapters" so another source can replace one that disappears;
   - a "known gaps" note on the About page.
 - **Historical results gaps:** about 334 of ~361 Ashes Tests have results, so win/loss facts are avoided.

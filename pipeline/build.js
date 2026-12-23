@@ -35,6 +35,7 @@ const LOCAL = opt('--local');
 const ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 const OUT = path.resolve(opt('--out') || path.join(ROOT, 'public', 'data'));
 const CACHE = path.resolve(opt('--cache') || path.join(ROOT, '.cache'));
+const OFFLINE = args.includes('--offline'); // use the Cricsheet files already in the cache (e.g. from a backup)
 const NO_WIKI = args.includes('--no-wiki');
 const WIKI_LOCAL = opt('--wiki-local');
 const EXPORT = opt('--export'); // also write relational CSVs for the downloadable database
@@ -56,9 +57,9 @@ async function sourceDir(comp) {
   }
   const zipPath = path.join(CACHE, comp.zip);
   const dir = path.join(CACHE, comp.id);
-  log(`downloading ${comp.zip}`);
-  const ok = await download(CRICSHEET_BASE + comp.zip, zipPath, { check: checkZip, log });
-  if (!ok) { log(`  ${comp.zip} not found on Cricsheet, skipping`); return null; }
+  if (!OFFLINE) log(`downloading ${comp.zip}`);
+  const ok = OFFLINE ? fs.existsSync(zipPath) : await download(CRICSHEET_BASE + comp.zip, zipPath, { check: checkZip, log });
+  if (!ok) { log(`  ${comp.zip} not found ${OFFLINE ? 'in the cache' : 'on Cricsheet'}, skipping`); return null; }
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   execFileSync('unzip', ['-q', '-o', zipPath, '*.json', '-d', dir]);
@@ -103,8 +104,8 @@ async function loadWikiSources() {
     return { register, wiki };
   }
   const regFile = path.join(CACHE, 'people.csv');
-  log('downloading Cricsheet player register');
-  await download('https://cricsheet.org/register/people.csv', regFile, { log });
+  if (!OFFLINE) log('downloading Cricsheet player register');
+  if (!OFFLINE) await download('https://cricsheet.org/register/people.csv', regFile, { log });
   const register = parseRegister(fs.readFileSync(regFile, 'utf8'));
   const wiki = await fetchWikiCareers({ cacheDir: path.join(CACHE, 'wiki') });
   return { register, wiki };

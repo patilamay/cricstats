@@ -36,6 +36,13 @@ Before publishing a full refresh, `pipeline/check-data.js` compares it with the 
 
 If a download, check or test fails, the run stops and the previous version of the site stays live.
 
+### Backups
+
+After each full refresh, the published data and the raw downloads are saved with the date in the [backups release](https://github.com/patilamay/cricstats/releases/tag/backups). The last 7 are kept, plus the first of each month for a year.
+
+- **Go back to an earlier day:** Actions → Refresh data and deploy → Run workflow, and enter the date under "Go back to the backup of this date". The next daily refresh replaces it, so if the source is still wrong, disable the workflow until it's fixed.
+- **Rebuild without Cricsheet:** unzip a `-raw.zip` into `.cache/` and run `npm run data -- --offline`.
+
 ```
 pipeline/
   competitions.js   which competitions are covered (add a league here)
@@ -46,6 +53,7 @@ pipeline/
   infobox.js        parses career stats from Wikipedia's {{Infobox cricketer}}
   wiki.js           Wikidata + Wikipedia download (cached; only changed pages refetched)
   careers.js        merges Wikipedia totals with Cricsheet matches after their date
+  backups.js        decides which old backups to delete
   check-data.js     stops a refresh that has lost data
   report.js         prints a data-quality summary in the GitHub Actions run
   build.js          download, aggregate, write public/data

@@ -23,6 +23,10 @@ on:
         description: Accept a drop in the data (skips the check that nothing has gone missing)
         type: boolean
         default: false
+      restore:
+        description: Go back to the backup of this date, e.g. 2026-12-23 (leave empty for a normal run)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -41,6 +45,8 @@ jobs:
       contents: write # publish the database release
       pages: write
       id-token: write
+    outputs:
+      full: ${{ steps.mode.outputs.full }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -52,11 +58,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REFRESH: ${{ inputs.refresh_data }}
+          RESTORE: ${{ inputs.restore }}
           BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           full=false
+          if [ -n "$RESTORE" ]; then
+            if ! [[ "$RESTORE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! gh release download backups -p "$RESTORE-site.zip" -O .restore.zip; then
+              echo "::error title=No such backup::There is no backup for '$RESTORE'. Available: $(gh release view backups --json assets --jq '[.assets[].name | select(endswith("-site.zip")) | .[:10]] | join(", ")')"
+              exit 1
+            fi
+            # Make it the current data, then rebuild the site from it below.
+            mkdir -p .cache/restore && unzip -q .restore.zip -d .cache/restore && rm .restore.zip
+            gh release upload data .cache/restore/* --clobber
+            echo "Restored the data from $RESTORE."
+            EVENT=restore
+          fi
           case "$EVENT" in
+            restore) ;;
             schedule) full=true ;;
             workflow_dispatch) [ "$REFRESH" = "true" ] && full=true ;;
             *)
@@ -149,6 +168,18 @@ jobs:
           gh release edit data --notes "$notes"
           gh release upload data .cache/cricstats.duckdb.gz .cache/cricstats-parquet.zip .cache/cricstats-site-data.zip .cache/db/README.md --clobber
 
+      # The files exactly as downloaded, passed on to the backup job.
+      - name: Keep the raw downloads for the backup
+        if: github.event_name != 'pull_request' && steps.mode.outputs.full == 'true'
+        run: cd .cache && zip -q -r raw.zip ./*_json.zip people.csv wiki && ls -la raw.zip
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && steps.mode.outputs.full == 'true'
+        with:
+          name: raw
+          path: .cache/raw.zip
+          retention-days: 1
+          compression-level: 0
+
       # Supabase pauses free projects after a week without activity. One tiny request a day keeps
       # sign-in and saved conversations awake. Skipped until Supabase is configured in src/config.js.
       - name: Keep Supabase awake
@@ -203,6 +234,43 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # After each good refresh, saves a dated copy of the published data and the raw downloads in the
+  # "backups" release. A separate job, so a problem here is reported but doesn't hold up the site.
+  # To go back to one: run this workflow by hand with its date under "Go back to the backup of this date".
+  backup:
+    if: github.event_name != 'pull_request' && needs.build.outputs.full == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: raw
+      - name: Save today's backup
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          mkdir current && gh release download data -D current
+          (cd current && zip -q -0 -r "../$day-site.zip" .)
+          mv raw.zip "$day-raw.zip"
+          unzip -tqq "$day-site.zip" && unzip -tqq "$day-raw.zip"
+          ls -la "$day"-*.zip
+          notes="Dated copies of the CricStats data. -site.zip: everything the site publishes. -raw.zip: the source files as downloaded. The last 7 are kept, plus the first of each month for a year. Data: Cricsheet (ODC-BY 1.0) and Wikipedia (CC BY-SA 4.0)."
+          gh release view backups >/dev/null 2>&1 || gh release create backups --title "Data backups" --notes "$notes" --latest=false
+          gh release upload backups "$day-site.zip" "$day-raw.zip" --clobber
+      - name: Delete old backups
+        run: |
+          gh release view backups --json assets --jq '.assets[].name' | node pipeline/backups.js | while read -r name; do
+            echo "Deleting $name"
+            gh release delete-asset backups "$name" --yes
+          done
 
   # GitHub pauses scheduled workflows after 60 days without repository activity.
   # This pushes an empty commit once a month so the daily refresh keeps running.
