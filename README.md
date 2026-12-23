@@ -6,7 +6,7 @@ Career stats, leaderboards, records and scorecards for international cricket (me
 
 There is no server or database. Once a day a GitHub Action (`.github/workflows/deploy.yml`) does a full refresh:
 
-1. downloads each competition's zip from Cricsheet,
+1. starts from the Cricsheet files saved by the last refresh and adds recent matches; once a week it downloads every file again (`pipeline/cricsheet.js`),
 2. computes every stat from the ball-by-ball records (`pipeline/`),
 3. for international formats, adds complete careers: each player's totals from their Wikipedia infobox (as of the date it gives) plus every Cricsheet match since that date (`pipeline/wiki.js`, `pipeline/careers.js`),
 4. adds historical internationals without ball-by-ball data (mostly before 2002) from Wikipedia's per-match summary boxes: innings totals, top performers, result, venue, and full scorecards where Wikipedia has them (`pipeline/matchbox.js`, `pipeline/history.js`),
@@ -34,11 +34,11 @@ older matches. Build it yourself with `pip install duckdb` then `npm run db` (wr
 
 Before publishing a full refresh, `pipeline/check-data.js` compares it with the live data. If matches, a competition or leading players' career figures have gone missing, the run stops. If a drop is expected, run the workflow by hand with "accept a drop in the data" ticked.
 
-If a download, check or test fails, the run stops and the previous version of the site stays live.
+If a check or test fails, the run stops and the previous version of the site stays live. If Cricsheet can't be reached, the site is published from the saved files without new matches; after three days of that, the `cricsheet-check` job fails so GitHub sends an email. Changes to `pipeline/` are rebuilt from the saved files, without asking Cricsheet for anything.
 
 ### Backups
 
-After each full refresh, the published data and the raw downloads are saved with the date in the [backups release](https://github.com/patilamay/cricstats/releases/tag/backups). The last 7 are kept, plus the first of each month for a year.
+After each full refresh, the published data and the source files are saved with the date in the [backups release](https://github.com/patilamay/cricstats/releases/tag/backups). The last 7 are kept, plus the first of each month for a year.
 
 - **Go back to an earlier day:** Actions → Refresh data and deploy → Run workflow, and enter the date under "Go back to the backup of this date". The next daily refresh replaces it, so if the source is still wrong, disable the workflow until it's fixed.
 - **Rebuild without Cricsheet:** unzip a `-raw.zip` into `.cache/` and run `npm run data -- --offline`.
@@ -46,6 +46,7 @@ After each full refresh, the published data and the raw downloads are saved with
 ```
 pipeline/
   competitions.js   which competitions are covered (add a league here)
+  cricsheet.js      gets the Cricsheet files: saved, recent or all
   download.js       downloads with retries; rejects broken zips
   parse.js          one match -> scorecard; all the counting rules live here
   aggregate.js      scorecards -> career stats, records, team results, seasons

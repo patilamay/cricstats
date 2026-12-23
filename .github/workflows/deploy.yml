@@ -3,6 +3,8 @@ name: Refresh data and deploy
 # Publishes the site to GitHub Pages, in one of two modes:
 #  - full refresh: rebuilds every stat from Cricsheet and Wikipedia (~20-30 min). Runs on the daily
 #    schedule, when the data pipeline itself changes, or when started by hand with "refresh data" ticked.
+#    It starts from the Cricsheet files saved by the last one. Pipeline changes ask Cricsheet for nothing,
+#    nightly runs only for recent matches, and once a week for everything (pipeline/cricsheet.js).
 #  - site only: reuses the data published by the last full refresh (the "data" release) and just
 #    rebuilds the website (~3 min). Used for every other change.
 on:
@@ -16,9 +18,13 @@ on:
   workflow_dispatch:
     inputs:
       refresh_data:
-        description: Re-download Cricsheet and Wikipedia data (unticked = rebuild the site only)
+        description: Refresh the Cricsheet and Wikipedia data (unticked = rebuild the site only)
         type: boolean
         default: true
+      everything:
+        description: Download every Cricsheet file again, not just recent matches
+        type: boolean
+        default: false
       accept_drop:
         description: Accept a drop in the data (skips the check that nothing has gone missing)
         type: boolean
@@ -47,6 +53,7 @@ jobs:
       id-token: write
     outputs:
       full: ${{ steps.mode.outputs.full }}
+      cricsheet_days: ${{ steps.age.outputs.days }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -58,11 +65,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REFRESH: ${{ inputs.refresh_data }}
+          EVERYTHING: ${{ inputs.everything }}
           RESTORE: ${{ inputs.restore }}
           BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           full=false
+          from=saved # which Cricsheet files a full refresh asks for
           if [ -n "$RESTORE" ]; then
             if ! [[ "$RESTORE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! gh release download backups -p "$RESTORE-site.zip" -O .restore.zip; then
               echo "::error title=No such backup::There is no backup for '$RESTORE'. Available: $(gh release view backups --json assets --jq '[.assets[].name | select(endswith("-site.zip")) | .[:10]] | join(", ")')"
@@ -76,8 +85,11 @@ jobs:
           fi
           case "$EVENT" in
             restore) ;;
-            schedule) full=true ;;
-            workflow_dispatch) [ "$REFRESH" = "true" ] && full=true ;;
+            schedule) full=true; from=recent ;;
+            workflow_dispatch)
+              [ "$REFRESH" = "true" ] && full=true
+              from=recent
+              if [ "$EVERYTHING" = "true" ]; then full=true; from=full; fi ;;
             *)
               base="${PR_BASE:-$BEFORE}"
               if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
@@ -102,6 +114,7 @@ jobs:
             fi
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "from=$from" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v5
         with:
@@ -117,6 +130,21 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
+      # The source files saved by the last good refresh. Without them, everything is downloaded.
+      - name: Get the saved Cricsheet files
+        if: steps.mode.outputs.full == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(gh release view backups --json assets --jq '[.assets[].name | select(test("^[0-9-]{10}-raw[.]zip$"))] | sort | last // ""' || true)
+          if [ -z "$name" ]; then echo "::notice::No saved Cricsheet files yet, so all of them are downloaded."; exit 0; fi
+          mkdir -p .cache
+          gh release download backups -p "$name" -O .cache/raw.zip --clobber
+          unzip -q -o .cache/raw.zip -d .cache && rm .cache/raw.zip
+          # Copies saved before December 2026 don't say when they were downloaded; their name does.
+          [ -f .cache/cricsheet.json ] || echo "{\"checked\":\"${name:0:10}\",\"full\":\"${name:0:10}\"}" > .cache/cricsheet.json
+          echo "Using $name: $(cat .cache/cricsheet.json)"
+
       # Wikipedia pages are cached between runs; only changed pages are downloaded again.
       - name: Restore Wikipedia cache
         if: steps.mode.outputs.full == 'true'
@@ -126,9 +154,14 @@ jobs:
           key: wiki-cache-${{ github.run_id }}
           restore-keys: wiki-cache-
 
-      - name: Download Cricsheet and Wikipedia data and compute stats
+      - name: Download new Cricsheet and Wikipedia data and compute stats
         if: steps.mode.outputs.full == 'true'
-        run: npm run data -- --export .cache/export
+        run: npm run data -- --from ${{ steps.mode.outputs.from }} --export .cache/export
+
+      - name: See when Cricsheet last answered
+        id: age
+        if: steps.mode.outputs.full == 'true'
+        run: node -p '"days=" + Math.round((Date.now() - Date.parse(require("./.cache/cricsheet.json").checked)) / 864e5)' | tee -a "$GITHUB_OUTPUT"
 
       - name: Build the downloadable database (DuckDB + Parquet)
         if: steps.mode.outputs.full == 'true'
@@ -168,10 +201,10 @@ jobs:
           gh release edit data --notes "$notes"
           gh release upload data .cache/cricstats.duckdb.gz .cache/cricstats-parquet.zip .cache/cricstats-site-data.zip .cache/db/README.md --clobber
 
-      # The files exactly as downloaded, passed on to the backup job.
+      # The source files, passed on to the backup job.
       - name: Keep the raw downloads for the backup
         if: github.event_name != 'pull_request' && steps.mode.outputs.full == 'true'
-        run: cd .cache && zip -q -r raw.zip ./*_json.zip people.csv wiki && ls -la raw.zip
+        run: cd .cache && zip -q -r raw.zip ./*_json.zip people.csv cricsheet.json wiki && ls -la raw.zip
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && steps.mode.outputs.full == 'true'
         with:
@@ -234,6 +267,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # If Cricsheet can't be reached, the site is still published from the saved files, just without new
+  # matches. After three days of that, this job fails so GitHub sends an email.
+  cricsheet-check:
+    if: github.event_name == 'schedule' && needs.build.outputs.cricsheet_days >= 3
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error title=No new matches from Cricsheet::Cricsheet has not answered for ${{ needs.build.outputs.cricsheet_days }} days, so new matches are missing from the site. See the build job's log."
+          exit 1
 
   # After each good refresh, saves a dated copy of the published data and the raw downloads in the
   # "backups" release. A separate job, so a problem here is reported but doesn't hold up the site.

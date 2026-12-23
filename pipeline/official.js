@@ -44,9 +44,11 @@ const ODI_W = {
   Bangladesh: '2011-11-24', Zimbabwe: '2021-04-01', Ireland: '1987-06-28',
   Netherlands: [['1984-08-08', '2011-11-24'], ['2022-05-25']],
   Denmark: [['1989-07-19', '1999-07-21']],
-  Scotland: '2022-05-25', Thailand: '2022-05-25', 'Papua New Guinea': '2022-05-25',
+  Scotland: [['2001-08-10', '2001-08-12'], ['2003-07-21', '2003-07-26'], ['2022-05-25']], Thailand: '2022-05-25', 'Papua New Guinea': '2022-05-25',
   'United States of America': [['2022-05-25', '2025-05-03']], 'United Arab Emirates': '2025-05-04',
   'International XI': [['1973-06-20', '1982-02-07']], 'Young England': [['1973-06-20', '1973-07-28']],
+  Jamaica: [['1973-06-20', '1973-07-28']], 'Trinidad and Tobago': [['1973-06-20', '1973-07-28']], 'Trinidad & Tobago': [['1973-06-20', '1973-07-28']],
+  Japan: [['2003-07-21', '2003-07-26']], // the 2003 IWCC Trophy
 };
 
 // Every ICC member has had T20I status since these days, so the lists below only cover earlier matches.
