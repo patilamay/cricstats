@@ -79,3 +79,21 @@ if (meta.history) {
 } else {
   console.log('::warning title=History::No historical matches in this build.');
 }
+
+// Names and seasons: pages that aren't a player's own, one scorecard's names, and how league seasons are labelled.
+{
+  const index = read('players/index.json');
+  const count = new Map();
+  for (const r of index) count.set(r[1], (count.get(r[1]) || 0) + 1);
+  const lines = [
+    `not a player's name: ${index.filter((r) => /^list of |cricketers$/i.test(r[1])).map((r) => `${r[0]} ${r[1]}`).join(', ') || 'none'}`,
+    `most shared names: ${[...count].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, c]) => `${n} x${c}`).join(', ')}`,
+  ];
+  const comp = (id, f) => { const p = `comp/${id}/${f}.json`; return fs.existsSync(path.join(DATA, p)) ? read(p) : []; };
+  for (const id of ['ipl', 'psl', 'wpl']) lines.push(`${id} seasons: ${comp(id, 'seasons').map((s) => `${s.key} (${s.matches}, ${s.champion})`).join(', ')}`);
+  lines.push(`ipl teams: ${comp('ipl', 'teams').map((t) => `${t.team} ${t.m}`).join(', ')}`);
+  const latest = comp('odi-m', 'results').find((m) => !m.hist && fs.existsSync(path.join(DATA, 'match', `${m.id}.json`)));
+  const card = latest && read(`match/${latest.id}.json`);
+  if (card && card.innings && card.innings[0]) lines.push(`latest ODI scorecard ${latest.id}: ${(card.innings[0].batting || []).map((b) => `${b.name} ${b.how}`).join('; ')}`);
+  notice('Names and seasons', lines);
+}
