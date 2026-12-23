@@ -40,7 +40,7 @@ function PlayerPage({ id }) {
   const fielding = whole.filter((c) => p.comps[c.id].f);
   const { matches, runs: totalRuns, wickets: totalWkts, catches: totalCt } = playerTotals(p);
   const wikiUrl = p.wiki ? `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki.replace(/ /g, '_'))}` : null;
-  const srcNote = (c) => (c.src === 'c' ? 'Ball-by-ball' : c.src === 'w' ? `Wikipedia${c.asof ? `, as of ${date(c.asof)}` : ''}` : `Wikipedia to ${date(c.asof)}, then ball-by-ball`);
+  const allBalls = careerComps.every((c) => career[c.id].src === 'c');
 
   const bowler = totalWkts * 20 > totalRuns;
   // Charts: one tournament at a time. p.last holds the newest ten innings of each; p.log every innings, where we have them all.
@@ -81,7 +81,7 @@ function PlayerPage({ id }) {
       {careerComps.length > 0 && (
         <section className="player-section" aria-labelledby="p-career">
           <h2 id="p-career">International career</h2>
-          <p className="section-note">Complete career figures.{wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>
+          <p className="section-note">Complete career figures{allBalls ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>
           <div className="table-wrap">
             <table className="data">
               <thead>
@@ -92,7 +92,7 @@ function PlayerPage({ id }) {
                   <th className="num" scope="col">50</th><th className="num" scope="col" title="Highest score">HS</th>
                   <th className="num" scope="col">Wkts</th><th className="num" scope="col" title="Bowling average">Bowl avg</th>
                   <th className="num" scope="col" title="Economy">Econ</th><th className="num" scope="col" title="Best bowling in an innings">BBI</th>
-                  <th className="num" scope="col" title="Catches/stumpings">Ct/St</th><th className="text" scope="col">Source</th>
+                  <th className="num" scope="col" title="Catches/stumpings">Ct/St</th>
                 </tr>
               </thead>
               <tbody>
@@ -105,7 +105,6 @@ function PlayerPage({ id }) {
                       <td className="num">{r.c100}</td><td className="num">{r.c50}</td><td className="num">{r.hs == null ? '–' : `${r.hs}${r.hsNo ? '*' : ''}`}</td>
                       <td className="num strong">{r.wk}</td><td className="num">{dec(r.bavg)}</td><td className="num">{dec(r.econ)}</td>
                       <td className="num">{r.bbi || '–'}</td><td className="num">{r.ct}/{r.st}</td>
-                      <td className="text src-cell">{srcNote(r)}</td>
                     </tr>
                   );
                 })}

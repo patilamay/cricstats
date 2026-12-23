@@ -370,7 +370,6 @@ table.scorecard tr.sub-row td { color: var(--muted); background: var(--surface-2
 .src-tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .src-tag.src-w { background: var(--coral-soft); color: var(--coral-ink); }
 .src-tag.src-wc { background: var(--teal-soft); color: var(--teal-ink); }
-td.src-cell { color: var(--muted); font-size: 0.85rem; white-space: normal; min-width: 10rem; }
 
 /* Home: search-first hero ------------------------------------------- */
 .hero { background: linear-gradient(160deg, var(--mist-a) 0%, var(--mist-b) 100%); border-bottom: 1px solid var(--line); }
