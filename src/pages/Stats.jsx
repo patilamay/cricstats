@@ -3,19 +3,11 @@ import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from
 import { useComp, useMeta } from '../App.jsx';
 import { useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
+import { STATS_TABS, statsSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 import DataTable from '../components/DataTable.jsx';
 import CompPicker from '../components/CompPicker.jsx';
 import { PlayerLink, ResultList, Team, Teams as TeamList } from '../components/Bits.jsx';
-
-const TABS = [
-  ['batting', 'Batting'],
-  ['bowling', 'Bowling'],
-  ['fielding', 'Fielding'],
-  ['records', 'Records'],
-  ['teams', 'Teams'],
-  ['seasons', 'Seasons'],
-  ['results', 'Results'],
-];
 
 const nameCol = { key: 'name', label: 'Player', text: true, get: (r) => r.n, render: (r) => <PlayerLink id={r.id} name={r.n} /> };
 const teamCol = { key: 'team', label: 'Team', text: true, get: (r) => r.t.join(', '), render: (r) => <span className="team-cell"><TeamList list={r.t} /></span> };
@@ -329,8 +321,9 @@ export default function Stats() {
   const meta = useMeta();
   const params = useParams();
   const comp = useComp(params.comp);
-  const tabs = TABS;
+  const tabs = STATS_TABS;
   const tab = params.tab || tabs[0][0];
+  useSeo(comp && tabs.some(([t]) => t === tab) ? statsSeo(comp, tab) : null);
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const playerTab = ['batting', 'bowling', 'fielding'].includes(tab);

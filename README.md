@@ -15,6 +15,10 @@ There is no server or database. Once a day a GitHub Action (`.github/workflows/d
 
 Changes that don't touch the data pipeline skip steps 1–5: the site is rebuilt from the data saved by the last full refresh (the `cricstats-site-data.zip` and Parquet files in the "data" release), which takes about 3 minutes. To force a full refresh, run the workflow by hand from the Actions tab with "refresh data" ticked.
 
+## Search engines
+
+After `vite build`, `scripts/prerender.js` writes a real HTML file for every player, match, series and stats table (about 35,000), each with its own title, description, canonical address and a plain-HTML summary that the app replaces when it starts. It also writes `sitemap.xml`. Titles and descriptions come from `src/seo.js`, which the app uses too. The site's address comes from GitHub Pages (`VITE_SITE_URL` in the workflow), so a custom domain is picked up automatically, except for the preview tags in `index.html` and the default in `src/seo.js`.
+
 ## Ask (questions in plain English)
 
 The Ask page (`/ask`, also reached from the search box) answers questions like "Who scored the most T20I runs in 2024?". A small Cloudflare Worker (`worker/`) has Claude turn the question into SQL, and the query runs in the visitor's browser with DuckDB-WASM over the site's Parquet files. It's a conversation: follow-ups like "what about 2023?" use the last few questions as context. Setup and limits are in [worker/README.md](worker/README.md); changes to `worker/` deploy to Cloudflare automatically on merge.
@@ -45,6 +49,7 @@ pipeline/
   test/             unit tests for the counting rules
   sample/           synthetic data generator for offline development
 src/                React front end (Vite)
+scripts/prerender.js  writes each page's HTML and the sitemaps after the build
 .github/workflows/deploy.yml   daily refresh and deploy
 ```
 

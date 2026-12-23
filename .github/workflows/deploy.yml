@@ -152,6 +152,7 @@ jobs:
         run: npm run build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_SITE_URL: ${{ steps.pages.outputs.base_url }} # full address, for sitemaps and canonical links
 
       # The Ask page queries these Parquet files in the browser (DuckDB-WASM, HTTP range requests).
       - name: Add the Parquet tables to the site

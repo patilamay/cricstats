@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { GLOSSARY } from '../glossary.js';
+import { pageSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 
 const STATS_TERMS = [
   { term: 'Average (batting)', definition: 'Runs scored divided by the number of times dismissed. Not-out innings add runs but not dismissals, so a player who is never out has no average.' },
@@ -18,6 +20,7 @@ const STATS_TERMS = [
 const ALL = [...GLOSSARY, ...STATS_TERMS].sort((a, b) => a.term.localeCompare(b.term));
 
 export default function Glossary() {
+  useSeo(pageSeo('/glossary'));
   const [q, setQ] = useState('');
   const terms = useMemo(() => {
     const s = q.trim().toLowerCase();

@@ -2,6 +2,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
+import { NOT_FOUND, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
 import { CompTag, ResultItem, ResultsTabs, dayLabel, spanLabel } from '../components/ResultItem.jsx';
 
@@ -12,7 +14,6 @@ import { CompTag, ResultItem, ResultsTabs, dayLabel, spanLabel } from '../compon
 const STEP = 60;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
-const title = (s) => (s.s ? `${s.n} ${s.s}` : s.n);
 
 function TeamsLine({ s }) {
   if (s.nt > 4) return <span className="ser-teams">{s.nt} teams</span>;
@@ -24,6 +25,7 @@ function TeamsLine({ s }) {
 }
 
 function SeriesList() {
+  useSeo(pageSeo('/series'));
   const meta = useMeta();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
@@ -142,6 +144,7 @@ function SeriesPage({ id }) {
   const meta = useMeta();
   const { data, error } = useData('results/series.json');
   const s = data && data.find((x) => x.id === id);
+  useSeo(data && (s ? seriesSeo(s) : NOT_FOUND));
   const compById = useMemo(() => Object.fromEntries(meta.competitions.map((x) => [x.id, x])), [meta]);
   const [matches, setMatches] = useState(null);
   useEffect(() => {

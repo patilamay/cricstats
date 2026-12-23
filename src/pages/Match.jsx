@@ -1,6 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
 import { useData } from '../data.js';
 import { date, dec } from '../format.js';
+import { useComp } from '../App.jsx';
+import { NOT_FOUND, matchSeo } from '../seo.js';
+import { useSeo } from '../useSeo.js';
 import { CompLabel, PlayerLink, Team } from '../components/Bits.jsx';
 
 const cricinfo = (id) => `https://www.espncricinfo.com/ci/engine/match/${id}.html`;
@@ -137,6 +140,8 @@ function HistoryMatch({ m }) {
 export default function Match() {
   const { id } = useParams();
   const { data: m, error } = useData(`match/${id}.json`);
+  const comp = useComp(m && m.c);
+  useSeo(m ? matchSeo(m, comp) : error && error.message === 'not-found' ? NOT_FOUND : null);
 
   if (error) {
     return (
