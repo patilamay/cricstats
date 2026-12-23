@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prerender, renderPage } from '../prerender.js';
-import { matchSeo, playerSeo, playerTotals, statsSeo } from '../../src/seo.js';
+import { completeSeasons, matchSeo, playerSeo, playerTotals, statsSeo, statsTabs } from '../../src/seo.js';
 
 const SITE_URL = 'https://example.test/cricstats';
 const COMPS = [{ id: 'test-m', name: "Men's Tests", alltime: true, to: '2026-01-05' }, { id: 'ipl', name: 'Indian Premier League', to: '2025-06-01' }];
@@ -92,4 +92,16 @@ test('the 404 page is marked noindex; a build without data still works', (t) => 
 
 test('a changed index.html fails loudly instead of publishing the wrong tags', () => {
   assert.throws(() => renderPage('<html></html>', { title: 'x', description: 'y', path: '/' }, '', SITE_URL), /no longer matches/);
+});
+
+test('season tables are hidden where matches lack full player data', (t) => {
+  const tests = { ...COMPS[0], histMatches: 1705 };
+  const has = (c) => statsTabs(c).some(([tab]) => tab === 'seasons');
+  assert.ok(!has(tests));
+  assert.ok(has(COMPS[1]));
+  assert.deepEqual(completeSeasons({ id: 'wbbl' }, [{ key: '2018/19' }, { key: '2015/16' }]).map((x) => x.key), ['2018/19']);
+  const read = build(t, { ...DATA, 'meta.json': { ...DATA['meta.json'], competitions: [tests, COMPS[1]] } });
+  assert.throws(() => read('stats/test-m/seasons.html'), /ENOENT/);
+  assert.doesNotMatch(read('stats/test-m.html'), /test-m\/seasons/);
+  assert.match(read('stats/ipl.html'), /ipl\/seasons/);
 });

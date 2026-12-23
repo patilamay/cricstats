@@ -58,9 +58,10 @@ export default function About() {
 
       <h2>What is and isn't covered</h2>
       <p>
-        Season tables, most-sixes records, and the batting, bowling and fielding tables count only matches with ball-by-ball data.
-        For Tests and ODIs that means roughly 2001 onward; leagues are covered from their first season. Full player-by-player
-        scorecards for older matches exist only in commercial archives.
+        Career tables for international cricket cover whole careers, in every era. Season tables and most-sixes records need full
+        player data for every match, so they are shown only where we have it: for leagues, except a few early seasons with
+        matches missing. International ones will appear once their older scorecards are complete. The list below counts the
+        matches with ball-by-ball data.
       </p>
       <ul>
         {meta.competitions.map((c) => (

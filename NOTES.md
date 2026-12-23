@@ -7,13 +7,28 @@ Ideas and decisions parked for later. Newest at the top of each section.
    February 2008) share one date per series, because Wikipedia's boxes do. Correct them by hand.
    (Unofficial matches and matches in the wrong format's list were fixed in December 2026: see
    `pipeline/official.js`. Update its periods when the ICC changes who has ODI status.)
+   Still to add to women's ODIs in `pipeline/official.js` (none of their matches are on the site yet):
+   Jamaica and Trinidad and Tobago (20 June to 28 July 1973), Japan (21-26 July 2003), Scotland
+   (10-12 August 2001 and 21-26 July 2003).
 2. **Some tables are incomplete, and a label is not good enough.** The owner wants whole information.
    Affected: season tables, most sixes, the "Since 2001, in detail" tables, and any older matches still
    missing from results and records. Career runs, wickets and averages already cover whole careers.
-   - Find a source with full scorecards for older matches that we are allowed to use (licensed or open).
-   - Count what is missing per format and year against the official match numbers.
-   - Until a table is complete, decide whether to hide it.
-   - The About page wrongly says the batting, bowling and fielding tables are all ball-by-ball only.
+   - Counted on 23 December 2026. Share of our matches with full player data: men's Tests 35%, ODIs 63%,
+     T20Is 92%; women's Tests 17%, ODIs 45%, T20Is 84%. Matches missing altogether, against the official
+     totals on Wikipedia: about 38 men's Tests, 8 women's Tests, 180 women's ODIs and 60 men's T20Is
+     (men's ODIs and women's T20Is not counted yet).
+   - Best source found: CricArcade (cricarcade.com) has full scorecards for 2,537 men's Tests (1877 to
+     March 2024) and 4,981 men's ODIs (1971 on). Its pages declare the Open Data Commons Attribution
+     licence, but only say the older cards come from "published match records", so ask the owner for
+     permission and the source before using it. No fours or sixes on the old cards checked, no women's
+     matches, no T20Is.
+   - Ruled out: Cricket Database (cricketdatabase.com). Its terms ban republishing in bulk and
+     competing products.
+   - Hidden until complete (`isComplete` and `SHORT_SEASONS` in `src/seo.js`): international season tables,
+     most sixes and the "Since 2001, in detail" view, plus ten early WBBL, BBL and CPL seasons.
+   - CricArcade was emailed for permission on 23 December 2026.
+   - Still partial: the by-competition tables on player pages, WBBL, BBL and CPL career totals (matches
+     missing from those early seasons), and Ask answers about international years, fours and sixes.
 
 ## Ask page
 - **Loading animations: polish.** They work and are themed (bowling, batting, fielding, stadium),
