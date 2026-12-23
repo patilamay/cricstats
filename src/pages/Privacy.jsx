@@ -74,7 +74,7 @@ export default function Privacy() {
       <p>Like any website, these services see your internet address and basic browser details when your browser contacts them. Each handles them under its own privacy policy, and they may process data outside your country.</p>
       <ul>
         <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> hosts the pages.</li>
-        <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> passes on Ask questions{ANALYTICS_TOKEN ? ' and counts visits' : ''}.</li>
+        <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> passes on Ask questions{ANALYTICS_TOKEN && ', counts visits'} and forwards email sent to us.</li>
         <li><a href="https://www.anthropic.com/legal/privacy">Anthropic</a> provides the AI behind Ask. It gets your question from our server, not your internet address.</li>
         <li><a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</a> serves the player photos.</li>
         {enabled && <li><a href="https://supabase.com/privacy">Supabase</a> handles sign-in and stores saved conversations, and <a href="https://policies.google.com/privacy">Google</a> confirms who you are if you sign in.</li>}
@@ -87,7 +87,7 @@ export default function Privacy() {
       <p>If what we collect changes, this page will change too, with a new date at the top. See also the <Link to="/terms">terms of use</Link>.</p>
 
       <h2 id="contact">Contact</h2>
-      <p>Open an issue on the site's <a href="https://github.com/patilamay/cricstats/issues">GitHub page</a>. Issues are public, so don't include personal details: just say you have a privacy or copyright request and we'll arrange a private way to talk.</p>
+      <p>For privacy or copyright requests, or any question, email <a href="mailto:hello@askcricstats.com">hello@askcricstats.com</a>. We use your email address only to reply to you. To report a wrong stat or a bug, you can also open an issue on <a href="https://github.com/patilamay/cricstats/issues">GitHub</a>; issues are public, so please leave out personal details.</p>
     </div>
   );
 }
