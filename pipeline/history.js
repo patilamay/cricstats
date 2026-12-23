@@ -22,6 +22,11 @@ const TEMPLATES = [
   'Template:Cricket match batsman status', // full scorecards for notable matches
 ];
 const PARSER_VERSION = 8;
+// Ashes Tests whose scorecards were removed from Wikipedia in March 2026, taken from the last
+// versions that had them and checked against other sources (see "fixes" and "rev" in the file).
+const GAPS = new URL('./data/ashes-gaps.json', import.meta.url);
+export const readGaps = () => JSON.parse(fs.readFileSync(GAPS, 'utf8'));
+
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), '[history]', ...a);
 
 async function articlesUsing(template) {
@@ -132,7 +137,8 @@ export async function fetchHistory({ cacheDir }) {
   fs.mkdirSync(cacheDir, { recursive: true });
   fs.writeFileSync(cacheFile, JSON.stringify({ v: PARSER_VERSION, pages }));
 
-  const all = dedupe(Object.values(pages).flatMap((p) => p.m || []));
+  // If Wikipedia puts these matches back, dedupe keeps one copy of each.
+  const all = dedupe([...readGaps(), ...Object.values(pages).flatMap((p) => p.m || [])]);
   // Attach full scorecards (from articles about individual matches) by ESPNcricinfo id.
   const fullById = new Map();
   for (const p of Object.values(pages)) for (const c of p.f || []) if (!fullById.has(c.cricinfo) || c.innings.length > fullById.get(c.cricinfo).innings.length) fullById.set(c.cricinfo, c);
