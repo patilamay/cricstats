@@ -212,8 +212,8 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
     <section className="cc-card" aria-labelledby="p-chart">
       <div className="cc-head">
         <div>
-          <h2 id="p-chart">Career, {inn ? 'innings by innings' : 'year by year'}</h2>
-          <p className="muted">{num(total)} {isBowl ? 'wickets' : 'runs'} in {num(list.length)} {comp.group === 'Leagues' ? comp.short : comp.name} innings{tops > 0 && `, ${tops} ${isBowl ? 'five-wicket haul' : 'hundred'}${tops === 1 ? '' : 's'}`}</p>
+          <h2 id="p-chart">{compWord(comp)} career</h2>
+          <p className="muted">{num(total)} {isBowl ? 'wickets' : 'runs'} in {num(list.length)} innings{tops > 0 && `, ${tops} ${isBowl ? 'five-wicket haul' : 'hundred'}${tops === 1 ? '' : 's'}`}</p>
         </div>
         <div className="cc-controls">
           <Seg label="Bars show" value={view} onChange={setView} options={[['innings', 'Every innings'], ['years', 'By year']]} />
@@ -240,5 +240,5 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
 
 // Shown in the chart's place when some innings are missing: a chart with holes would mislead.
 export const NoCareerChart = ({ comp }) => (
-  <section className="cc-card cc-none"><h2>Career, innings by innings</h2><p className="muted">No chart for {comp.group === 'Leagues' ? `the ${comp.short}` : comp.short} yet, because we don’t have every innings.{comp.group === 'Leagues' ? '' : ' The totals below are complete.'}</p></section>
+  <section className="cc-card cc-none"><h2>{compWord(comp)} career</h2><p className="muted">No chart for {comp.group === 'Leagues' ? `the ${comp.short}` : comp.short} yet, because we don’t have every innings.{comp.group === 'Leagues' ? '' : ' The totals below are complete.'}</p></section>
 );
