@@ -160,17 +160,22 @@ export function asOfDate(dateParam, yearParam) {
 }
 const iso = (y, mo, d) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+const fieldName = (k) => k.replace(/[\s_/]+/g, '');
+
 // Full parse → { name, country, asof, formats: { 'Test-m': {...}, 'ODI-w': {...} } } or null.
 export function parseInfobox(wikitext) {
   const inner = extractInfobox(wikitext);
   if (!inner) return null;
   const p = splitParams(inner);
+  // Field names vary: "bat avg1", "bat_avg1"; "100s/50s1", "100s_50s1"; "fivefor1", "five_for1".
+  // Compare them without spaces, underscores and slashes.
+  const fields = Object.fromEntries(Object.entries(p).map(([k, v]) => [fieldName(k), v]));
   const formats = {};
   const rejected = [];
   for (let i = 1; i <= 6; i++) {
     const col = columnFormat(p[`column${i}`]);
     if (!col) continue;
-    const g = (k) => p[`${k}${i}`];
+    const g = (k) => fields[fieldName(`${k}${i}`)];
     const m = toInt(g('matches'));
     if (!m) continue;
     const [c100, c50] = pair(g('100s/50s'));
@@ -212,6 +217,18 @@ export function parseInfobox(wikitext) {
     asof: asOfDate(p.date, p.year),
     formats,
   };
+}
+
+// If Wikipedia renames an infobox field, that figure silently goes missing for nearly everyone.
+// Returns what's missing, or null. Anyone with 500 runs has an average and a highest score.
+export function careersLookBroken(players) {
+  const recs = [...players].flatMap((p) => Object.values(p.formats || {})).filter((r) => r.r >= 500);
+  if (recs.length < 100) return null; // too few to judge
+  for (const [key, label] of [['avg', 'batting average'], ['hs', 'highest score']]) {
+    const missing = recs.filter((r) => r[key] == null).length;
+    if (missing > recs.length * 0.1) return `${label} is missing for ${missing} of ${recs.length} established careers`;
+  }
+  return null;
 }
 
 // Sanity checks that catch garbled infoboxes (wrong cell, stray digits). Returns a reason or null.

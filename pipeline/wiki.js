@@ -11,14 +11,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { parseInfobox } from './infobox.js';
+import { careersLookBroken, parseInfobox } from './infobox.js';
 
 export const UA = 'CricStatsBot/1.0 (https://github.com/patilamay/cricstats; data refresh for a cricket stats site) node/22';
 const SPARQL = 'https://query.wikidata.org/sparql';
 export const API = 'https://en.wikipedia.org/w/api.php';
 const BATCH = 50;
 const CONCURRENCY = 2; // Wikimedia asks unauthenticated clients to keep concurrency low
-const PARSER_VERSION = 6; // bump to force re-parsing of cached pages after parser changes
+const PARSER_VERSION = 7; // bump to force re-parsing of cached pages after parser changes
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), '[wiki]', ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -67,6 +67,7 @@ async function cricinfoTitles() {
     const cid = String(b.cid.value).trim();
     if (!/^\d+$/.test(cid)) continue;
     const title = b.title.value;
+    if (/^list of /i.test(title)) continue; // a team list, not the player's own page
     if (!byTitle.has(title)) byTitle.set(title, new Set());
     byTitle.get(title).add(cid);
     const file = b.image && commonsFileName(b.image.value);
@@ -180,6 +181,9 @@ export async function fetchWikiCareers({ cacheDir }) {
       if (!result.has(cid)) result.set(cid, { title: final, img: images.get(asked) || null, ...entry.d });
     }
   }
+
+  const broken = careersLookBroken(result.values());
+  if (broken) throw Object.assign(new Error(`Wikipedia's player infobox format may have changed: ${broken}`), { stopBuild: true });
 
   fs.mkdirSync(cacheDir, { recursive: true });
   // keep only pages still referenced, so the cache doesn't grow forever
