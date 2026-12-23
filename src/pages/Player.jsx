@@ -59,11 +59,6 @@ export default function Player() {
           <dl className="kit-totals">
             {[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
           </dl>
-          {p.photo && (
-            <p className="photo-credit">
-              Photo: <a href={commonsPage(p.photo.f)} target="_blank" rel="noopener noreferrer">{p.photo.a || 'Wikimedia Commons'}</a>, {p.photo.l}, via Wikimedia Commons
-            </p>
-          )}
         </div>
       </header>
 
@@ -220,6 +215,12 @@ export default function Player() {
             </table>
           </div>
         </section>
+      )}
+
+      {p.photo && (
+        <p className="photo-credit">
+          Photo: <a href={commonsPage(p.photo.f)} target="_blank" rel="noopener noreferrer">{p.photo.a || 'Wikimedia Commons'}</a> ({p.photo.l})
+        </p>
       )}
     </div>
   );
