@@ -5,7 +5,7 @@
 import { date, dec, num, score } from './format.js';
 
 export const SITE = 'CricStats';
-export const DEFAULT_SITE_URL = 'https://patilamay.github.io/cricstats';
+export const DEFAULT_SITE_URL = 'https://askcricstats.com';
 const full = (title) => `${title} | ${SITE}`;
 const plural = (n, one, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

@@ -18,15 +18,15 @@ Visitors can sign in with Google to save their Ask conversations. Guests can sti
 2. **APIs & Services → OAuth consent screen**: choose **External**, app name "CricStats", your email as support and developer contact. Scopes: leave the defaults (email, profile, openid). Publish the app ("In production") so anyone can sign in.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**
-   - Authorised JavaScript origins: `https://patilamay.github.io`
+   - Authorised JavaScript origins: `https://askcricstats.com`
    - Authorised redirect URIs: `https://<your-project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact address under Authentication → Sign In / Providers → Google)
 4. Copy the **Client ID** and **Client secret**.
 
 ### 3. Connect Google to Supabase
 1. Supabase: **Authentication → Sign In / Providers → Google** → enable, paste the Client ID and Client secret, save.
 2. **Authentication → URL Configuration**:
-   - Site URL: `https://patilamay.github.io/cricstats/`
-   - Redirect URLs: add `https://patilamay.github.io/cricstats/**` (and `http://localhost:5173/**` for local testing)
+   - Site URL: `https://askcricstats.com/`
+   - Redirect URLs: add `https://askcricstats.com/**` (and `http://localhost:5173/**` for local testing)
 
 ### 4. Switch it on
 Put the Project URL and anon key into `src/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) and merge. The site redeploys in about a minute and shows a **Sign in** button.
