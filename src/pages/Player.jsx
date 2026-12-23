@@ -5,14 +5,21 @@ import { playerShard, useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
 import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
-import CareerChart, { RecentForm } from '../components/CareerChart.jsx';
+import CareerChart, { ChartFilters, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
 import { Teams } from '../components/Bits.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
 
+// Keyed by player, so the chart and table choices start fresh for each one.
 export default function Player() {
   const { id } = useParams();
+  return <PlayerPage key={id} id={id} />;
+}
+
+function PlayerPage({ id }) {
   const [detail, setDetail] = useState(null);
+  const [picked, setPicked] = useState(null);
+  const [type, setType] = useState(null);
   const meta = useMeta();
   const { data, error } = useData(`players/${playerShard(id)}.json`);
   useSeo(data && (data[id] ? playerSeo(id, data[id], meta.competitions) : NOT_FOUND));
@@ -36,17 +43,18 @@ export default function Player() {
   const srcNote = (c) => (c.src === 'c' ? 'Ball-by-ball' : c.src === 'w' ? `Wikipedia${c.asof ? `, as of ${date(c.asof)}` : ''}` : `Wikipedia to ${date(c.asof)}, then ball-by-ball`);
 
   const bowler = totalWkts * 20 > totalRuns;
-  const charted = p.log ? meta.competitions.filter((c) => p.log[c.id]) : [];
-  const intl = charted.filter((c) => c.group !== 'Leagues');
-  const intlFirst = intl.length > 0 || !careerComps.length; // a league-only chart comes after the international totals
-  const missing = intl.length ? careerComps.filter((c) => !p.log[c.id] && career[c.id].m >= 10).map((c) => c.short) : [];
-  const chart = charted.length > 0 && <CareerChart key={id} log={p.log} comps={charted} startBowling={bowler} missing={missing} />;
+  // Charts: one tournament at a time. p.last holds the newest ten innings of each; p.log every innings, where we have them all.
+  const log = p.log || {};
+  const last = p.last || {};
+  const choices = meta.competitions.filter((c) => last[c.id]);
+  const inns = (c) => ((p.comps[c.id].b || {}).inn || 0) + ((p.comps[c.id].w || {}).inn || 0);
+  const pool = [choices.filter((c) => c.group !== 'Leagues' && log[c.id]), choices.filter((c) => c.group !== 'Leagues'), choices].find((l) => l.length) || [];
+  const comp = choices.find((c) => c.id === picked) || [...pool].sort((a, b) => inns(b) - inns(a))[0];
+  const types = comp ? [[false, 'Batting', 'bat'], [true, 'Bowling', 'bowl']].filter(([, , k]) => last[comp.id][k]) : [];
+  const wanted = type == null ? bowler : type;
+  const bowl = types.some(([v]) => v === wanted) ? wanted : types.length > 0 && types[0][0];
   const parts = [['bat', 'Batting', batting], ['bowl', 'Bowling', bowling], ['fld', 'Fielding', fielding]].filter(([, , l]) => l.length > 0);
   const part = parts.some(([k]) => k === detail) ? detail : bowler && bowling.length ? 'bowl' : parts.length ? parts[0][0] : null;
-  const form = (p.recent || []).flatMap((r) => String((bowler ? r.bowl : r.bat) || '').split(' & ').filter(Boolean).reverse().map((t) => {
-    const at = { vs: r.vs || '', d: r.d, mid: r.mid, comp: compById[r.c] ? compById[r.c].name : r.c, bowl: bowler };
-    return bowler ? { ...at, v: Number(t.split('/')[0]), runs: Number(t.split('/')[1]) } : { ...at, v: parseInt(t, 10), no: t.endsWith('*') };
-  }));
 
   return (
     <div className="page player-page">
@@ -62,8 +70,13 @@ export default function Player() {
         </div>
       </header>
 
-      {form.length >= 5 && <RecentForm rows={form} bowl={bowler} />}
-      {intlFirst && chart}
+      {comp && (
+        <>
+          <ChartFilters comps={choices} compId={comp.id} onComp={setPicked} bowl={bowl} onBowl={setType} types={types} />
+          <LastTen entries={last[comp.id][bowl ? 'bowl' : 'bat']} comp={comp} bowl={bowl} whole={!!log[comp.id]} />
+          {log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : <NoCareerChart comp={comp} />}
+        </>
+      )}
 
       {careerComps.length > 0 && (
         <section className="player-section" aria-labelledby="p-career">
@@ -102,8 +115,6 @@ export default function Player() {
         </section>
       )}
 
-
-      {!intlFirst && chart}
 
       {parts.length > 0 && (
         <div className="detail-head">
