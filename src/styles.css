@@ -873,7 +873,10 @@ details.ask-fine p { margin: 0.5rem 0 0; line-height: 1.5; }
 .cc-filters > * { display: flex; align-items: center; gap: 0.7rem; min-width: 0; max-width: 100%; }
 .cc-filters > * > span { flex: none; font-weight: 600; font-size: 0.95rem; }
 .cc-filters .seg { background: var(--teal-bar); } .cc-filters .seg button { white-space: nowrap; }
-.cc-filters select { min-width: 0; min-height: 2.75rem; font: 600 1rem/1.2 var(--body); color: var(--ink); background-color: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.45rem 0.8rem; }
+.cc-select { position: relative; min-width: 0; padding: 0.25rem; background: var(--teal-bar); border-radius: 999px; }
+.cc-select select { appearance: none; width: 100%; border: 0; border-radius: 999px; padding: 0.45rem 2.4rem 0.45rem 0.9rem; font-weight: 600; font-size: 0.9rem; color: var(--teal-ink); background: var(--surface); box-shadow: 0 1px 3px rgb(23 49 58 / 0.12); cursor: pointer; text-overflow: ellipsis; }
+.cc-select::after { content: ""; position: absolute; right: 1.3rem; top: 50%; width: 0.45rem; height: 0.45rem; border: solid var(--teal-ink); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-soft); }
 .cc-none p { margin: 0; }
 .cc-read { margin: 1.1rem 0 0.6rem; font-size: 1rem; min-height: 1.6em; }
 .cc-read b { font: 600 1.15rem/1 var(--display); color: var(--teal-ink); }
@@ -918,5 +921,6 @@ details.ask-fine p { margin: 0.5rem 0 0; line-height: 1.5; }
   .cc-controls .seg button { padding-inline: 0.65rem; font-size: 0.88rem; }
   .cc-filters > * { width: 100%; }
   .cc-filters > * > span { width: 4.2rem; }
-  .cc-filters select { flex: 1; }
+  .cc-select { flex: 1; }
+  .cc-select select { font-size: 1rem; }
 }

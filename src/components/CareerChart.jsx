@@ -26,10 +26,10 @@ export function ChartFilters({ comps, comp, onComp, bowl, onBowl, types }) {
     <div className="cc-filters">
       {leagues.length + (intl.length ? 1 : 0) > 1 && (
         <label><span>League</span>
-          <select value={isIntl ? 'intl' : comp.id} onChange={(e) => pickLeague(e.target.value)}>
+          <div className="cc-select"><select value={isIntl ? 'intl' : comp.id} onChange={(e) => pickLeague(e.target.value)}>
             {intl.length > 0 && <option value="intl">International</option>}
             {leagues.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </select></div>
         </label>
       )}
       {isIntl && <div><span>Format</span><Seg label="Format" value={comp.id} onChange={onComp} options={intl.map((c) => [c.id, c.short])} always /></div>}
@@ -38,7 +38,7 @@ export function ChartFilters({ comps, comp, onComp, bowl, onBowl, types }) {
   );
 }
 
-const inningsOf = (comp) => (comp.group === 'Leagues' ? comp.short : comp.short.replace(/s$/, ''));
+export const compWord = (comp) => (comp.group === 'Leagues' ? comp.short : comp.short.replace(/s$/, ''));
 
 // The last ten innings in one tournament. entries: oldest first, as in CareerChart; whole: we have every innings.
 export function LastTen({ entries, comp, bowl, whole }) {
@@ -47,7 +47,7 @@ export function LastTen({ entries, comp, bowl, whole }) {
   return (
     <section className="cc-card" aria-labelledby="p-form">
       <div className="cc-head"><div>
-        <h2 id="p-form">Last {list.length} {inningsOf(comp)} innings{whole ? '' : ' we have'}</h2>
+        <h2 id="p-form">Last {list.length} {compWord(comp)} innings{whole ? '' : ' we have'}</h2>
         <p className="muted">{date(list[0].d)} to {date(list[list.length - 1].d)}, newest on the right</p>
       </div></div>
       <ol className="form-bars">

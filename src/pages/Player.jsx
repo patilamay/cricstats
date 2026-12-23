@@ -5,7 +5,7 @@ import { playerShard, useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
 import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
-import CareerChart, { ChartFilters, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
+import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
 import { Teams } from '../components/Bits.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
@@ -54,7 +54,11 @@ function PlayerPage({ id }) {
   const wanted = type == null ? bowler : type;
   const bowl = types.some(([v]) => v === wanted) ? wanted : types.length > 0 && types[0][0];
   const parts = [['bat', 'Batting', batting], ['bowl', 'Bowling', bowling], ['fld', 'Fielding', fielding]].filter(([, , l]) => l.length > 0);
-  const part = parts.some(([k]) => k === detail) ? detail : bowler && bowling.length ? 'bowl' : parts.length ? parts[0][0] : null;
+  const follow = (comp ? bowl : bowler) ? 'bowl' : 'bat'; // the tables follow the Type filter until another tab is picked
+  const part = [detail, follow].find((k) => parts.some(([x]) => x === k)) || (parts.length ? parts[0][0] : null);
+  const on = (c) => (comp && c.id === comp.id ? { className: 'row-on' } : {});
+  // Matches follow the filters too: the newest ten in the chosen tournament.
+  const matchRows = comp ? last[comp.id].m : p.recent || [];
 
   return (
     <div className="page player-page">
@@ -72,7 +76,7 @@ function PlayerPage({ id }) {
 
       {comp && (
         <>
-          <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={setType} types={types} />
+          <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={(v) => { setType(v); setDetail(null); }} types={types} />
           <LastTen entries={last[comp.id][bowl ? 'bowl' : 'bat']} comp={comp} bowl={bowl} whole={!!log[comp.id]} />
           {log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : <NoCareerChart comp={comp} />}
         </>
@@ -99,7 +103,7 @@ function PlayerPage({ id }) {
                 {careerComps.map((c) => {
                   const r = career[c.id];
                   return (
-                    <tr key={c.id}>
+                    <tr key={c.id} {...on(c)}>
                       <td className="text stick"><Link to={`/stats/${c.id}/batting`}>{c.name}</Link></td>
                       <td className="num">{r.m}</td><td className="num strong">{num(r.r)}</td><td className="num">{dec(r.avg)}</td>
                       <td className="num">{r.c100}</td><td className="num">{r.c50}</td><td className="num">{r.hs == null ? '–' : `${r.hs}${r.hsNo ? '*' : ''}`}</td>
@@ -140,7 +144,7 @@ function PlayerPage({ id }) {
                   const s = p.comps[c.id];
                   const b = s.b;
                   return (
-                    <tr key={c.id}>
+                    <tr key={c.id} {...on(c)}>
                       <td className="text stick"><Link to={`/stats/${c.id}`}>{c.name}</Link></td>
                       <td className="num">{s.m}</td><td className="num">{b.inn}</td><td className="num">{b.no}</td>
                       <td className="num strong">{num(b.r)}</td><td className="num">{b.hs}{b.hsNo ? '*' : ''}</td>
@@ -173,7 +177,7 @@ function PlayerPage({ id }) {
                 {bowling.map((c) => {
                   const w = p.comps[c.id].w;
                   return (
-                    <tr key={c.id}>
+                    <tr key={c.id} {...on(c)}>
                       <td className="text stick"><Link to={`/stats/${c.id}/bowling`}>{c.name}</Link></td>
                       <td className="num">{w.inn}</td><td className="num">{overs(w.balls, c.ballsOnly)}</td>
                       <td className="num">{w.md}</td><td className="num">{num(w.r)}</td><td className="num strong">{w.wk}</td>
@@ -196,7 +200,7 @@ function PlayerPage({ id }) {
               <tbody>
                 {fielding.map((c) => {
                   const f = p.comps[c.id].f;
-                  return <tr key={c.id}><td className="text">{c.name}</td><td className="num">{f.ct}</td><td className="num">{f.st}</td><td className="num">{f.ro}</td></tr>;
+                  return <tr key={c.id} {...on(c)}><td className="text">{c.name}</td><td className="num">{f.ct}</td><td className="num">{f.st}</td><td className="num">{f.ro}</td></tr>;
                 })}
               </tbody>
             </table>
@@ -204,17 +208,17 @@ function PlayerPage({ id }) {
         </section>
       )}
 
-      {p.recent && p.recent.length > 0 && (
+      {matchRows.length > 0 && (
         <section className="player-section" aria-labelledby="p-recent">
-          <h2 id="p-recent">Recent matches</h2>
+          <h2 id="p-recent">{comp ? `Last ${matchRows.length} ${compWord(comp)} matches${log[comp.id] ? '' : ' we have'}` : 'Recent matches'}</h2>
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th className="text" scope="col">Date</th><th className="text" scope="col">Competition</th><th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>
+              <thead><tr><th className="text" scope="col">Date</th>{!comp && <th className="text" scope="col">Competition</th>}<th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>
               <tbody>
-                {p.recent.map((r) => (
+                {matchRows.map((r) => (
                   <tr key={r.mid}>
                     <td className="text nowrap">{date(r.d)}</td>
-                    <td className="text">{compById[r.c] ? compById[r.c].name : r.c}</td>
+                    {!comp && <td className="text">{compById[r.c] ? compById[r.c].name : r.c}</td>}
                     <td className="text">{r.vs}</td>
                     <td className="num">{r.bat ? `${r.bat}${r.bf != null ? ` (${r.bf})` : ''}` : 'Did not bat'}</td>
                     <td className="num">{r.bowl || '–'}</td>
