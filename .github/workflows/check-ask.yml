@@ -1,0 +1,22 @@
+name: Check Ask
+
+# Asks the live Ask service one question a day. If it can't answer, the run fails and GitHub emails
+# the owner. Common causes: the Anthropic key was deleted, or the credit or spend limit ran out.
+on:
+  schedule:
+    - cron: '43 14 * * *' # daily, 14:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node worker/check-live.js
