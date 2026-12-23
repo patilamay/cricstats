@@ -917,6 +917,7 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
 .form-tip-star span { background: var(--teal-soft); color: var(--teal-ink); font-weight: 600; border-radius: 6px; padding: 0.12rem 0.5rem; }
 .form-tip > a { display: inline-block; padding: 0.6rem 0 0.2rem; font-weight: 600; }
 .form-vs { display: grid; place-items: center; height: 1.9rem; font-size: 0.78rem; color: var(--muted); }
+.team-badge { display: grid; place-items: center; min-width: 2.6rem; height: 1.35rem; padding: 0 0.35rem; border-radius: 5px; background: var(--surface-2); color: var(--ink); font: 700 0.75rem/1 var(--body); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
 .form-vs .flag { margin: 0; width: 1.3rem; height: 0.98rem; }
 @media (max-width: 719px) {
   .kit-head { grid-template-columns: minmax(0, 1fr); }
@@ -927,6 +928,9 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
   .kit-totals dd { font-size: 1.7rem; }
   .cc-card { padding: 1.1rem 1rem 1rem; }
   .form-plot b { font-size: 0.82rem; }
+  .team-badge { min-width: 0; width: calc(100% - 3px); padding: 0; font-size: 0.66rem; letter-spacing: -0.02em; border-radius: 4px; }
+  .team-badge.is-long { font-size: 0.56rem; }
+  .form-vs { justify-items: stretch; } .form-vs .flag { justify-self: center; } .form-vs .team-badge { justify-self: center; }
   .cc-controls .seg button { padding-inline: 0.65rem; font-size: 0.88rem; }
   .cc-filters > * { width: 100%; }
   .cc-filters > * > span { width: 4.2rem; }

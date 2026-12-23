@@ -8,7 +8,7 @@ const COUNTRIES = {
 };
 const CLUBS = {
   'Punjab Kings': 'PBKS', 'Kings XI Punjab': 'KXIP', 'Sunrisers Hyderabad': 'SRH', 'Rising Pune Supergiant': 'RPS', 'Rising Pune Supergiants': 'RPS',
-  'Pune Warriors': 'PWI', 'Gujarat Lions': 'GL', 'Gujarat Giants': 'GG', 'UP Warriorz': 'UPW', 'Delhi Daredevils': 'DD',
+  'Pune Warriors': 'PWI', 'Gujarat Lions': 'GL', 'Gujarat Giants': 'GG', 'UP Warriorz': 'UPW', 'Delhi Daredevils': 'DD', 'Deccan Chargers': 'DCH',
   'Adelaide Strikers': 'STR', 'Brisbane Heat': 'HEA', 'Hobart Hurricanes': 'HUR', 'Melbourne Renegades': 'REN', 'Melbourne Stars': 'STA',
   'Perth Scorchers': 'SCO', 'Sydney Sixers': 'SIX', 'Sydney Thunder': 'THU',
   'MI Cape Town': 'MICT', 'MI Emirates': 'MIE', 'MI London': 'MIL', 'MI New York': 'MINY', 'Sunrisers Eastern Cape': 'SEC', 'Sunrisers Leeds': 'SRL',

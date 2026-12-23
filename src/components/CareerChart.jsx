@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { date, dec, num, overs } from '../format.js';
 import { flagCode } from '../flags.js';
 import { shortHow, shortTeam } from '../shortNames.js';
+import { clubColours } from '../teamColours.js';
 import { Flag } from './Bits.jsx';
 
 const level = (v, bowl) => (bowl ? (v >= 5 ? 'top' : v >= 3 ? 'mid' : 'low') : v >= 100 ? 'top' : v >= 50 ? 'mid' : 'low');
@@ -11,6 +12,13 @@ const KEYS = { false: [['top', 'Hundred'], ['mid', 'Fifty'], ['low', 'Under 50']
 const Key = ({ bowl }) => <ul className="cc-key" aria-hidden="true">{KEYS[bowl].map(([k, l]) => <li key={k}><i className={`cc-${k}`} />{l}</li>)}</ul>;
 const Seg = ({ label, value, options, onChange, always }) => (options.length < 2 && !always ? null
   : <div className="seg" role="group" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" className={v === value ? 'on' : ''} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}</div>);
+
+// A league side's short name on its colour, the way a flag stands for a country.
+function Badge({ name }) {
+  const c = clubColours(name);
+  const short = shortTeam(name);
+  return <span className={`team-badge${short.length > 3 ? ' is-long' : ''}`} style={c ? { background: c[0], color: c[1] } : undefined}>{short}</span>;
+}
 
 const score = (x) => (x.bowl ? `${x.v}/${x.runs}` : `${x.v}${x.no ? '*' : ''}`);
 
@@ -108,7 +116,7 @@ export function LastTen({ entries, comp, bowl, whole }) {
                 onFocus={() => { if (!touch.current) setHot(i); }}
                 onClick={(e) => { if (touch.current) { e.preventDefault(); setHot(i === hot ? null : i); } }}>
                 <span className="form-plot"><b>{score(r)}</b><i className={`cc-${level(r.v, bowl)}`} style={{ height: `calc((100% - 1.5rem) * ${share(r)})` }} /></span>
-                <span className="form-vs">{flagCode(r.vs) ? <Flag name={r.vs} /> : shortTeam(r.vs)}</span>
+                <span className="form-vs">{flagCode(r.vs) ? <Flag name={r.vs} /> : <Badge name={r.vs} />}</span>
               </Link>
             </li>
           ))}
