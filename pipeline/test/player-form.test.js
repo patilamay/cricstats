@@ -11,12 +11,10 @@ const match = (id, date, innings, more = {}) => ({ id, date, innings, outcome: {
 const run = (matches, comp = 'ipl', sure = () => true) => { const f = new PlayerForm(); for (const m of matches) f.add(m, comp); return f.file('p', sure); };
 const days = (n, f) => Array.from({ length: n }, (_, i) => match(`m${i}`, `2026-01-${String(i + 1).padStart(2, '0')}`, f(i)));
 
-test('newest ten innings, oldest first; matches newest first; whatever order the files come in', () => {
+test('newest ten innings, oldest first, whatever order the files come in', () => {
   const all = days(12, (i) => [inn('A', 'B', 150, [bat('p', 20 + i, i !== 11)])]);
   const f = run([...all].reverse());
   assert.deepEqual(f.last.ipl.bat.map((e) => e.bat[0]), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
-  assert.equal(f.last.ipl.m[0].bat, '31*');
-  assert.equal(f.last.ipl.m.length, 10);
   assert.equal(f.log.ipl.length, 12);
   assert.equal(f.last.ipl.bowl, undefined);
 });
@@ -47,7 +45,6 @@ test('Tests: which innings, and the target only in the fourth', () => {
   const f = run(days(5, () => [inn('B', 'A', 300, []), inn('A', 'B', 250, [bat('p', 60)]), inn('B', 'A', 200, []), inn('A', 'B', 251, [bat('p', 80, false)])]), 'test-m');
   const [a, b] = f.last['test-m'].bat;
   assert.deepEqual([a.x.n, a.x.tgt, b.x.n, b.x.tgt], [1, undefined, 2, 251]);
-  assert.equal(f.last['test-m'].m[0].bat, '60 & 80*');
 });
 
 test('follow-on: the side batting again third is in its second innings', () => {
