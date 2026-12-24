@@ -35,6 +35,10 @@ export function compTag(c) {
   return intlWomen ? `${c.short} W` : c.short;
 }
 
+// Matches between the big sides and league matches come before the rest.
+const BIG = new Set(['Australia', 'Bangladesh', 'England', 'India', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Afghanistan', 'Ireland', 'Zimbabwe']);
+export const weight = (m, comp) => (comp && comp.group === 'Leagues' ? 1 : m.teams.filter((t) => BIG.has(t)).length);
+
 export const CompTag = ({ comp }) => (comp
   ? <span className={`res-tag res-tag-${comp.gender === 'female' ? 'w' : 'm'}`} title={comp.name}>{compTag(comp)}</span>
   : null);

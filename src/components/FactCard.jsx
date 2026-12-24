@@ -44,12 +44,11 @@ export default function FactCard() {
   if (!fact) return <div className="fact-card placeholder" aria-hidden="true" />;
   return (
     <aside className="fact-card" aria-live="polite" aria-label="Did you know?">
-      <p className="fact-tag">{fact.tag}</p>
-      <p className="fact-text" key={fact.id}>{fact.text}</p>
+      <p className="fact-text" key={fact.id}><b>{fact.tag}</b> {fact.text}</p>
       <div className="fact-actions">
-        {fact.to && <Link className="fact-btn primary" to={fact.to}>{fact.link || 'Explore'} →</Link>}
-        {fact.ask && <Link className="fact-btn" to={`/ask?q=${encodeURIComponent(fact.ask)}`}>Ask about this</Link>}
-        {pool.length > 1 && <button type="button" className="fact-btn ghost" onClick={() => setN(n + 1)}>Another one <span aria-hidden="true">↻</span></button>}
+        {fact.to && <Link className="fact-btn" to={fact.to}>{fact.link || 'Explore'}</Link>}
+        {fact.ask && <Link className="fact-btn fact-ask" to={`/ask?q=${encodeURIComponent(fact.ask)}`}>Ask about this</Link>}
+        {pool.length > 1 && <button type="button" className="fact-btn" onClick={() => setN(n + 1)}>Another fact</button>}
       </div>
     </aside>
   );

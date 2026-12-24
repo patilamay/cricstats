@@ -10,7 +10,7 @@ import { Flag } from './Bits.jsx';
 const shown = (v) => (typeof v === 'number' ? num(v) : v);
 
 // Who leads one list. The heading opens the whole list; each name opens the player.
-function Leader({ b, comp }) {
+export function Leader({ b, comp }) {
   const [top, ...rest] = b.rows;
   const narrow = useNarrow();
   return (

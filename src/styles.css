@@ -1011,7 +1011,7 @@ table.data tr.row-on td.sorted { font-weight: 700; color: var(--teal-ink); }
   .vs-name { padding: 0.75rem 0.85rem 0.9rem; justify-content: flex-start; } .vs-name h3 { font-size: clamp(0.88rem, 4.4vw, 1.15rem); } .vs-name p { font-size: 0.92rem; }
   .compare-table tbody th { width: 7.4rem; font-size: 0.9rem; } .compare-table tbody td { font-size: 1.08rem; }
 }
-@media (max-width: 359px) { .compare .cc-filters .seg button { padding: 0.45rem 0.65rem; } }
+@media (max-width: 359px) { .home-links a { padding: 0 0.2rem; font-size: 0.85rem; } .home .leaders-switch .seg button { padding-inline: 0.42rem; } .compare .cc-filters .seg button { padding: 0.45rem 0.65rem; } }
 
 /* Claims to fame */
 .claims { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
@@ -1140,4 +1140,19 @@ table.data tr.row-on td.sorted { font-weight: 700; color: var(--teal-ink); }
   .mc-band { padding: 0.8rem 0.9rem; } .mc-meta { font-size: 0.82rem; } .mc-name { font-size: 1.05rem; } .mc-scores button { min-width: 0; padding: 0 0.6rem; font-size: 1.08rem; } .mc-band .mc-result { font-size: 1rem; }
   .mc-facts { grid-template-columns: minmax(0, 1fr); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; } .mc-facts > div { display: flex; justify-content: space-between; gap: 0.8rem; border: 0; border-radius: 0; background: none; padding: 0.45rem 0.75rem; font-size: 0.9rem; } .mc-facts > div + div { border-top: 1px solid var(--line); } .mc-facts dt { flex: none; } .mc-facts dd { margin: 0; text-align: right; }
   .mc-table { font-size: 0.92rem; } .mc-table td:first-child { overflow-wrap: anywhere; min-width: 6rem; } .mc-table th, .mc-table td { padding-inline: 0.4rem; } .mc-table th:first-child, .mc-table td:first-child { padding-left: 0.75rem; } .mc-how { display: block; margin: 0; font-size: 0.8rem; line-height: 1.3; }
+}
+
+/* Home */
+.home-band { padding: 1.6rem 1.6rem 1.4rem; margin-bottom: 0.7rem; text-align: center; } .home-band h1 { margin: 0 0 1rem; color: #fff; font-size: clamp(1.55rem, 4vw, 2.3rem); line-height: 1.15; text-wrap: balance; }
+.home-links { display: flex; justify-content: center; margin-top: 0.7rem; } .home-links a { display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 0.95rem; border-radius: 4px; color: rgb(255 255 255 / 0.86); font: 600 0.95rem/1 var(--body); text-decoration: none; } .home-links a:hover { color: #fff; background: rgb(255 255 255 / 0.1); } .home-links a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.home .fact-card { display: flex; align-items: center; gap: 0.6rem 1.2rem; max-width: none; margin: 0 0 1.6rem; padding: 0.55rem 0.6rem 0.55rem 1rem; border: 1px solid var(--line); border-radius: 6px; box-shadow: none; } .home .fact-card.placeholder { min-height: 3.6rem; background: var(--surface); }
+.home .fact-text { flex: 1; margin: 0; font: 500 1rem/1.4 var(--body); } .home .fact-text b { margin-right: 0.4rem; color: var(--teal-ink); } .home .fact-actions { flex: none; flex-wrap: nowrap; } .home .fact-btn { min-height: 2.5rem; display: inline-flex; align-items: center; border: 0; background: var(--surface-2); }
+.home .section-head { align-items: center; margin-bottom: 0.7rem; } .home .section-head h2 { margin: 0; } .home section + section { margin-top: 1.6rem; }
+.home-results { list-style: none; padding: 0; margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); } .home-wait { min-height: 13rem; }
+@media (max-width: 1000px) { .home-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .home-band { padding: 1.1rem 0.8rem 0.6rem; } .home-links { justify-content: space-between; margin-top: 0.4rem; } .home-links a { padding: 0 0.45rem; font-size: 0.9rem; }
+  .home .fact-card { display: block; padding: 0.7rem 0.8rem; margin-bottom: 1.2rem; } .home .fact-text { font-size: 0.95rem; margin-bottom: 0.5rem; } .home .fact-actions { flex-wrap: wrap; } .home .fact-btn { padding: 0 0.8rem; font-size: 0.85rem; } .home .fact-ask { display: none; }
+  .home-results { grid-template-columns: minmax(0, 1fr); } .home-results li:nth-child(4) { display: none; } .home section + section { margin-top: 1.2rem; }
+  .leaders-switch { width: 100%; justify-content: space-between; flex-wrap: nowrap; } .home .leaders-switch .seg button { padding: 0.55rem 0.6rem; font-size: 0.85rem; } .home .section-head { flex-wrap: wrap; }
 }

@@ -45,6 +45,8 @@ export function writeResultYears(outDir, compMeta) {
   fs.mkdirSync(dir, { recursive: true });
   for (const [y] of years) fs.writeFileSync(path.join(dir, `${y}.json`), JSON.stringify(byYear.get(String(y))));
   fs.writeFileSync(path.join(dir, 'years.json'), JSON.stringify(years));
+  // The newest matches of all, for the home page. Written again here so it includes the ones only Wikipedia has.
+  fs.writeFileSync(path.join(outDir, 'recent.json'), JSON.stringify(years.slice(0, 2).flatMap(([y]) => byYear.get(String(y))).slice(0, 80)));
   // The Series tab's index: everything but the match list (the page reads matches from the year files).
   fs.writeFileSync(path.join(dir, 'series.json'), JSON.stringify(series.map(({ ids, ...rest }) => rest)));
   return { years, series: series.length };

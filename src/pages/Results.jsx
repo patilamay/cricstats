@@ -3,7 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
 import Combobox from '../components/Combobox.jsx';
-import { ResultItem, ResultsBand, dayLabel } from '../components/ResultItem.jsx';
+import { ResultItem, ResultsBand, dayLabel, weight } from '../components/ResultItem.jsx';
 import { pageSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 
@@ -15,9 +15,6 @@ import { useSeo } from '../useSeo.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const STEP = 18;
-// Within a day, matches between the big sides and league matches come before the rest.
-const BIG = new Set(['Australia', 'Bangladesh', 'England', 'India', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Afghanistan', 'Ireland', 'Zimbabwe']);
-const weight = (m, comp) => (comp && comp.group === 'Leagues' ? 1 : m.teams.filter((t) => BIG.has(t)).length);
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 

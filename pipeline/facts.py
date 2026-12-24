@@ -5,7 +5,7 @@ Run after make_db.py:  python3 pipeline/facts.py <parquet dir> <site data dir>
 Every fact is computed from the database, so it's as accurate as the rest of the site. Only kinds
 of fact the data covers completely are used: big individual performances (Wikipedia's match
 summaries always list each innings' top scorers and bowlers), complete career totals, and recent
-Cricsheet matches. Win/loss counts between teams are avoided because older match coverage has gaps.
+Cricsheet matches. Win/loss counts and lowest totals are avoided because older match coverage has gaps.
 
 Output:
   { generated, facts: [Fact], onThisDay: { "MM-DD": [Fact] } }
@@ -120,6 +120,18 @@ WITH cs AS (
 SELECT * FROM cs UNION ALL SELECT * FROM hs
 """.format(intl=INTL))
 
+# A few old matches are missing from both sources, but their famous performances are still in the players' career figures:
+# those join the ranking, without a match, so nobody is called the best ever while a better one is known.
+db.execute("""
+INSERT INTO perf (comp, player_id, name, kind, runs, not_out, wkts, conceded)
+SELECT competition_id, player_id, player, 'bat', high_score, coalesce(high_score_not_out, false), NULL, NULL FROM careers c
+WHERE high_score > 0 AND NOT EXISTS (SELECT 1 FROM perf p WHERE p.kind = 'bat' AND p.comp = c.competition_id AND p.player_id = c.player_id AND p.runs >= c.high_score)
+UNION ALL
+SELECT competition_id, player_id, player, 'bowl', NULL, NULL, w, r FROM (
+  SELECT *, CAST(split_part(best_bowling, '/', 1) AS INT) w, CAST(split_part(best_bowling, '/', 2) AS INT) r FROM careers WHERE best_bowling LIKE '%/%') c
+WHERE NOT EXISTS (SELECT 1 FROM perf p WHERE p.kind = 'bowl' AND p.comp = c.competition_id AND p.player_id = c.player_id AND (p.wkts > w OR (p.wkts = w AND p.conceded <= r)))
+""")
+
 # Rank of each score / spell in its format (1 = best ever).
 db.execute("""
 CREATE TEMP TABLE ranked AS
@@ -152,7 +164,7 @@ def perf_text(r, lead):
 
 def rank_note(r):
     rank = r['bat_rank'] if r['kind'] == 'bat' else r['bowl_rank']
-    if rank is None or rank > 10:
+    if rank is None or rank > 5:
         return ''
     best = 'score' if r['kind'] == 'bat' else 'figures'
     if rank == 1:
@@ -212,30 +224,14 @@ for comp in INTL:
             continue
         r = top[0]
         what = f"{r['runs']}{'*' if r['not_out'] else ''}" if kind == 'bat' else f"{r['wkts']}/{r['conceded']}"
-        text = f"The {label} in {FMT_PL[comp]} {'are' if kind == 'bowl' else 'is'} {what}, by {r['name']} for {r['team']} against {r['opp']} in {r['start_date'].year}."
+        told = f" for {r['team']} against {r['opp']} in {r['start_date'].year}" if r['start_date'] else ''
+        text = f"The {label} in {FMT_PL[comp]} {'are' if kind == 'bowl' else 'is'} {what}, by {r['name']}{told}."
         if len(top) > 1:
             s = top[1]
             nxt = f"{s['runs']}{'*' if s['not_out'] else ''}" if kind == 'bat' else f"{s['wkts']}/{s['conceded']}"
             text = text[:-1] + f". Next best: {s['name']}'s {nxt}."
         ask = f"{'Highest individual scores' if kind == 'bat' else 'Best bowling figures in an innings'} in {FMT_PL[comp]}"
         facts.append(fact('record', 'Record', text, ask, player_link(r['player_id'], r['name']), records_link(comp), key=f'{comp}:{kind}'))
-
-# Lowest team totals (complete: every innings total is in either source).
-for comp in ('test-m', 'odi-m', 't20i-m'):
-    low = rows("""
-      WITH t AS (
-        SELECT m.start_date, i.batting_team AS team, CASE WHEN i.batting_team = m.team1 THEN m.team2 ELSE m.team1 END AS opp, i.runs
-        FROM innings i JOIN matches m USING (match_id)
-        WHERE m.competition_id = ? AND NOT i.is_super_over AND NOT i.declared AND NOT i.forfeited AND i.wickets = 10
-        UNION ALL
-        SELECT m.start_date, i.batting_team, CASE WHEN i.batting_team = m.team1 THEN m.team2 ELSE m.team1 END, i.runs
-        FROM history_innings i JOIN history_matches m USING (match_id)
-        WHERE m.competition_id = ? AND i.wickets = 10 AND NOT coalesce(i.declared, false)
-      ) SELECT * FROM t ORDER BY runs, start_date LIMIT 1""", comp, comp)
-    if low:
-        r = low[0]
-        facts.append(fact('record', 'Record', f"The lowest all-out total in {FMT_PL[comp]} is {r['runs']}, by {r['team']} against {r['opp']} in {r['start_date'].year}.",
-                          f"Lowest team totals in {FMT_PL[comp]}", records_link(comp), key=f'{comp}:low'))
 
 # 3. Careers: leaders, and active players closing in on milestones or records.
 active = {(r['player_id'], r['comp']) for r in rows("""
