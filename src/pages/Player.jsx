@@ -102,7 +102,7 @@ function PlayerPage({ id }) {
       <CareerTables p={p} competitions={meta.competitions} part={kind}
         note={careerComps.length > 0 && <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>} />
 
-      {filters}
+      {(wantForm || p.rank) && filters}
       {wantForm && !form && !formError ? <p className="loading cc-card cc-wait">Loading records and charts…</p> : (
         <>
           {recent && recent[kind] && <LastTen entries={recent[kind]} comp={comp} bowl={bowl} whole={known(comp)} />}
