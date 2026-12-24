@@ -124,7 +124,7 @@ export function LastTen({ entries, comp, bowl, whole }) {
         </ol>
         {shown && (
           <div className={`form-tip${touch.current ? ' is-touch' : ''}`} style={{ '--x': `${((hot + 0.5) * 100) / list.length}%`, '--h': share(shown) }}>
-            <p className="form-tip-main"><b>{score(shown)}</b>{!shown.bowl && <span>({shown.balls})</span>}<em>{result(shown)}</em></p>
+            <p className="form-tip-main"><b>{score(shown)}</b>{!shown.bowl && <span>({shown.balls})</span>}{result(shown) && <em className={`res-${shown.x.r}`}>{result(shown)}</em>}</p>
             <p className="form-tip-sub">v {shortTeam(shown.vs)}, {date(shown.d)}</p>
             {standouts(shown).length > 0 && <p className="form-tip-star">{standouts(shown).map((t) => <span key={t}>{t}</span>)}</p>}
             {details(shown, comp).map((l) => <p key={l}>{l}</p>)}

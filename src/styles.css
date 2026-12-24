@@ -921,6 +921,10 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
 .form-tip p { margin: 0; }
 .form-tip-main { display: flex; align-items: baseline; gap: 0.35rem; } .form-tip-main b { font: 600 1.25rem/1.25 var(--display); color: var(--teal-ink); }
 .form-tip-main span, .form-tip-sub { color: var(--muted); } .form-tip-main em { margin-left: auto; font-style: normal; font-weight: 600; }
+.form-tip-main em { align-self: center; border-radius: 6px; padding: 0.1rem 0.5rem; font-size: 0.85rem; background: var(--res-bg); color: var(--res-ink); }
+.res-W { --res-bg: #d8f0de; --res-ink: #14602f; } .res-L { --res-bg: #fbe0dd; --res-ink: #98231a; } .res-D, .res-T, .res-N { --res-bg: var(--surface-2); --res-ink: var(--ink); }
+:root[data-theme="dark"] .res-W { --res-bg: #17402a; --res-ink: #a5e6ba; } :root[data-theme="dark"] .res-L { --res-bg: #512421; --res-ink: #ffc2bb; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .res-W { --res-bg: #17402a; --res-ink: #a5e6ba; } :root:not([data-theme="light"]) .res-L { --res-bg: #512421; --res-ink: #ffc2bb; } }
 .form-tip .form-tip-star { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.45rem 0 0.35rem; }
 .form-tip-star span { background: var(--teal-soft); color: var(--teal-ink); font-weight: 600; border-radius: 6px; padding: 0.12rem 0.5rem; }
 .form-tip > a { display: inline-block; padding: 0.6rem 0 0.2rem; font-weight: 600; }
