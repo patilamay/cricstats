@@ -61,7 +61,7 @@ function Browse({ countries, to }) {
   const [role, setRole] = useState('');
   const [now, setNow] = useState(false);
   const [n, setN] = useState(STEP);
-  const { data } = useData(at ? `country/${at}.json` : null);
+  const { data, error } = useData(at ? `country/${at}.json` : null);
   const set = (f) => (v) => { f(v); setN(STEP); };
   const country = countries.find((c) => c[0] === at);
   const since = to && `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`;
@@ -77,6 +77,7 @@ function Browse({ countries, to }) {
           {countries.slice(TILES).map((c) => [c[0], c[1]]).sort((a, b) => a[1].localeCompare(b[1])).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select>
       </div>
+      {country && !data && <p className="muted browse-wait" role="status">{error ? 'Those players didn’t load. Check your connection and pick the country again.' : 'Loading players…'}</p>}
       {country && data && (
         <>
           <div className="browse-filters">
@@ -100,7 +101,7 @@ function Browse({ countries, to }) {
 export default function Players() {
   useSeo(pageSeo('/players'));
   const meta = useMeta();
-  const { data } = useData('spotlight.json');
+  const { data, error } = useData('spotlight.json');
   const comps = (meta && meta.competitions) || [];
   return (
     <div className="page players-page">
@@ -108,6 +109,7 @@ export default function Players() {
         <h1>Players</h1>
         <div className="big-search"><PlayerSearch placeholder="Type a player's name" label="Find a player" /></div>
       </div>
+      {error && <p className="muted">Players in form didn’t load, but search still works. Refresh to try again.</p>}
       {data && data.form && data.form.rows.length > 0 && <InForm form={data.form} />}
       {data && (
         <div className="players-two">
