@@ -7,6 +7,7 @@ import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
+import { playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
 
@@ -14,6 +15,19 @@ import Avatar, { commonsPage } from '../components/Avatar.jsx';
 export default function Player() {
   const { id } = useParams();
   return <PlayerPage key={id} id={id} />;
+}
+
+function TeamList({ teams }) {
+  const [open, setOpen] = useState(false);
+  if (!teams.more) return <p className="kit-teams"><Teams list={teams.all} /></p>;
+  return (
+    <>
+      <p className="kit-teams"><Teams list={teams.shown} /> <button type="button" className="kit-more" aria-expanded={open} aria-controls="kit-all" onClick={() => setOpen(!open)}>{open ? 'Less' : `+${teams.more} more`}<span className="visually-hidden"> teams</span></button></p>
+      <dl className="kit-all" id="kit-all" hidden={!open}>
+        {teams.groups.map((g) => <div key={g.name}><dt>{g.name}</dt><dd><Teams list={g.teams} /></dd></div>)}
+      </dl>
+    </>
+  );
 }
 
 function PlayerPage({ id }) {
@@ -33,7 +47,7 @@ function PlayerPage({ id }) {
   const compById = Object.fromEntries(meta.competitions.map((c) => [c.id, c]));
   const career = p.career || {};
   const careerComps = meta.competitions.filter((c) => career[c.id]);
-  const teams = [...new Set([...(p.country ? [p.country] : []), ...comps.flatMap((c) => p.comps[c.id].t || [])])];
+  const teams = playerTeams({ country: p.country, comps, of: (c) => p.comps[c].t, games: p.tm });
   const whole = comps.filter((c) => !career[c.id] || career[c.id].src === 'c'); // every match has full data
   const batting = whole.filter((c) => p.comps[c.id].b);
   const bowling = whole.filter((c) => p.comps[c.id].w);
@@ -64,10 +78,10 @@ function PlayerPage({ id }) {
     <div className="page player-page">
       <header className="kit-head">
         <div className="kit-photo"><Avatar photo={p.photo && p.photo.f} name={p.fn || p.n} size="lg" /></div>
-        <div className="kit-trim" aria-hidden="true">{teamColours(teams[0]).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
+        <div className="kit-trim" aria-hidden="true">{teamColours(teams.all[0]).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
         <div className="kit-body">
           <h1>{p.fn || p.n}</h1>
-          <p className="kit-teams"><Teams list={teams} /></p>
+          <TeamList teams={teams} />
           <dl className="kit-totals">
             {[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
           </dl>

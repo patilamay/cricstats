@@ -860,6 +860,11 @@ details.ask-fine p { margin: 0.5rem 0 0; line-height: 1.5; }
 .kit-body h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 0.6rem; }
 .kit-teams { font-size: 1.05rem; margin: 0; color: rgb(255 255 255 / 0.86); }
 .kit-teams .team-flagged { display: inline-block; max-width: 100%; white-space: normal; }
+.kit-more { border: 0; border-radius: 999px; padding: 0.2rem 0.75rem; margin-left: 0.3rem; background: rgb(255 255 255 / 0.16); color: #fff; font: 600 0.9rem/1.5 var(--body); white-space: nowrap; cursor: pointer; }
+.kit-more:hover { background: rgb(255 255 255 / 0.26); } .kit-more:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.kit-all { margin: 1rem 0 0; display: grid; gap: 0.35rem; font-size: 0.98rem; } .kit-all[hidden] { display: none; }
+.kit-all div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; }
+.kit-all dt { color: rgb(255 255 255 / 0.72); } .kit-all dd { margin: 0; } .kit-all .team-flagged { white-space: normal; }
 .kit-totals { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 1.5rem 0 0; }
 .kit-totals div { display: flex; flex-direction: column-reverse; }
 .kit-totals dt { font-size: 0.92rem; color: rgb(255 255 255 / 0.72); }
@@ -936,6 +941,7 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
   .kit-photo { min-height: 0; height: 15rem; }
   .kit-trim { grid-template: repeat(3, 5px) / 1fr; }
   .kit-body { padding: 1.35rem 1.25rem 1.1rem; }
+  .kit-all div { grid-template-columns: 5.6rem minmax(0, 1fr); }
   .kit-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1rem; margin-top: 1.25rem; }
   .kit-totals dd { font-size: 1.7rem; }
   .cc-card { padding: 1.1rem 1rem 1rem; }
