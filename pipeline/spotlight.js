@@ -4,8 +4,8 @@ import { teamNow } from './teams.js';
 
 export const FULL = new Set(['Afghanistan', 'Australia', 'Bangladesh', 'England', 'India', 'Ireland', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Zimbabwe']);
 const DAYS = 14;
-const IN_FORM = 9;
-const PER_COMP = 3; // so one busy series doesn't fill the list
+const IN_FORM = 6;
+const PER_COMP = 2; // so one busy series doesn't fill the list
 const GEMS = 60;
 
 const daysBefore = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
@@ -46,7 +46,7 @@ export function inForm(people, comps, to) {
     const bat = scored.flatMap((x) => x.bat);
     const bowl = scored.flatMap((x) => x.bowl);
     all.push({
-      v: top.v + 0.35 * rest.reduce((s, x) => s + x.v, 0),
+      v: top.v + 0.1 * rest.reduce((s, x) => s + x.v, 0),
       comp: top.comp,
       row: {
         id, n: p.fn || p.n, sn: p.n, t: teamNow(top.e.team), ph: p.photo && p.photo.f, best: top.best.s, bat: top.best.bat, vs: top.e.vs, d: top.e.d, mid: top.e.mid, c: top.comp.id,
@@ -59,8 +59,8 @@ export function inForm(people, comps, to) {
   const used = {};
   const take = (x) => { out.push(x); used[x.comp.id] = (used[x.comp.id] || 0) + 1; };
   for (const x of all) if (out.length < IN_FORM && (used[x.comp.id] || 0) < PER_COMP) take(x);
-  // Men's cricket fills more of the calendar: keep room for the best three women, when they have played well.
-  const best = all.filter((x) => women(x.comp) && x.v >= 50 && !out.includes(x)).slice(0, Math.max(0, 3 - out.filter((x) => women(x.comp)).length));
+  // Men's cricket fills more of the calendar: keep room for the best two women, when they have played well.
+  const best = all.filter((x) => women(x.comp) && x.v >= 50 && !out.includes(x)).slice(0, Math.max(0, 2 - out.filter((x) => women(x.comp)).length));
   for (const w of best) { const i = out.findLastIndex((x) => !women(x.comp)); if (i > 0) out[i] = w; }
   return { from, to, rows: out.sort((a, b) => b.v - a.v).map((x) => x.row) };
 }
