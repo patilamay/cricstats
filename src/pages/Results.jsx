@@ -22,7 +22,7 @@ export default function Results() {
   useSeo(pageSeo('/results'));
   const meta = useMeta();
   const [params, setParams] = useSearchParams();
-  const g = params.get('g') || '';
+  const g = { men: 'men-s-internationals', women: 'women-s-internationals' }[params.get('g')] || params.get('g') || '';
   const c = params.get('c') || '';
   const team = params.get('team') || '';
   const y = params.get('y') || '';
@@ -30,6 +30,7 @@ export default function Results() {
 
   const set = (patch) => {
     const n = new URLSearchParams(params);
+    n.delete('n'); // a new choice starts at the top of its list
     for (const [k, v] of Object.entries(patch)) { if (v) n.set(k, v); else n.delete(k); }
     setParams(n, { replace: true });
   };
@@ -70,7 +71,8 @@ export default function Results() {
   const byComp = useMemo(() => (matches || []).filter((m) => (c ? m.c === c : !g || groupOf(m.c) === g)), [matches, g, c, compById]);
   const shown = useMemo(() => {
     const q = norm(team);
-    const rows = q ? byComp.filter((m) => m.teams.some((t) => norm(t).includes(q))) : byComp;
+    const exact = byComp.some((m) => m.teams.some((t) => norm(t) === q)); // "India" is India, not Mumbai Indians
+    const rows = q ? byComp.filter((m) => m.teams.some((t) => (exact ? norm(t) === q : norm(t).startsWith(q) || norm(t).includes(` ${q}`)))) : byComp;
     return [...rows].sort((a, b) => b.date.localeCompare(a.date) || weight(b, compById[b.c]) - weight(a, compById[a.c]));
   }, [byComp, team, compById]);
   const teamOptions = useMemo(() => {
@@ -79,14 +81,16 @@ export default function Results() {
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => ({ value: t, label: t }));
   }, [byComp]);
 
-  const [limit, setLimit] = useState(STEP);
-  useEffect(() => { setLimit(STEP); }, [g, c, team, y]);
+  // How many are shown is in the address, so Back returns to the same spot.
+  const limit = Math.max(STEP, Number(params.get('n')) || 0);
+  const setLimit = (n) => set({ n: String(n) });
 
   // With a team filter there may be only a handful of matches per year: keep loading older years
   // (up to a few at a time) until there's a screenful, so "India" doesn't look empty early in a year.
   useEffect(() => {
-    if (matches && team && !y && olderYear && shown.length < 30 && extra < 6) setExtra((e) => e + 1);
-  }, [matches, team, y, olderYear, shown.length, extra]);
+    if (!matches || y || !olderYear) return;
+    if ((team && shown.length < 30 && extra < 6) || (shown.length < limit && extra < (6 * limit) / STEP)) setExtra((e) => e + 1);
+  }, [matches, team, y, olderYear, shown.length, extra, limit]);
 
   const visible = shown.slice(0, limit);
   const days = [];
@@ -116,12 +120,12 @@ export default function Results() {
   if (oldSeries) return <Navigate to={`/series?q=${encodeURIComponent(oldSeries)}`} replace />;
 
   const groupComps = g ? comps.filter((x) => slug(x.group) === g) : [];
-  const loading = !matches && !loadError;
+  const loading = !matches && !loadError && !(byYear && y && !loadedYears.length);
   const span = loadedYears.length > 1 ? `${loadedYears[loadedYears.length - 1]}–${loadedYears[0]}` : loadedYears[0];
   const applied = [
     g && { g: '', c: '' }, c && { c: '' }, team && { team: '' }, y && { y: '' },
   ].filter(Boolean);
-  const more = () => (shown.length > limit ? setLimit(limit + STEP) : setExtra(extra + 1));
+  const more = () => (shown.length > limit || extra < (6 * limit) / STEP ? setLimit(limit + STEP) : setExtra(extra + 1));
   const canMore = shown.length > limit || !!olderYear;
 
   return (

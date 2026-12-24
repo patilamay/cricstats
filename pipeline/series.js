@@ -6,7 +6,10 @@
 // between matches with the same name starts a new series. That keeps cross-year events such as
 // an Ashes in Nov-Jan together, and splits the IPL into seasons.
 //
-// Historical (Wikipedia) matches carry no event name, so series start around 2002.
+// Leagues are split by season instead: IPL 2021 stopped for four months and is still one IPL.
+//
+// Wikipedia's matches carry no event name. The recent ones fill gaps in series Cricsheet has (it withholds
+// Afghanistan's matches, so World Cups would come up short), and join them by teams and dates.
 
 const GAP_DAYS = 45;
 const DAY = 86400000;
@@ -34,6 +37,23 @@ export function isMajor({ name, comps, teams, leagueComps }) {
   return full.length >= 2 || (teams.length === 2 && full.length === 1);
 }
 
+// A tour with several formats gets a score for each: "South Africa: Tests 2–0, ODIs 3–0".
+const FORMATS = [['test', 'Tests', 'Test'], ['odi', 'ODIs', 'ODI'], ['t20i', 'T20Is', 'T20I']];
+function tallyByFormat(matches, [a, b]) {
+  const parts = [];
+  for (const [key, many, one] of FORMATS) {
+    const list = matches.filter((m) => new RegExp(`^${key}-`).test(m.c || ''));
+    if (!list.length) continue;
+    const wins = [a, b].map((t) => list.filter((m) => m.winner === t).length);
+    parts.push({ name: list.length === 1 ? one : many, hi: Math.max(...wins), lo: Math.min(...wins), empty: key === 'test' ? 'drawn' : 'no result', lead: wins[0] === wins[1] ? null : wins[0] > wins[1] ? a : b });
+  }
+  if (parts.length < 2) return null;
+  const leads = new Set(parts.map((p) => p.lead));
+  const score = (p) => (p.hi + p.lo ? `${p.hi}–${p.lo}` : p.empty);
+  if (leads.size === 1 && !leads.has(null)) return { kind: 'tally', text: `${[...leads][0]}: ${parts.map((p) => `${p.name} ${score(p)}`).join(', ')}`, leader: [...leads][0] };
+  return { kind: 'tally', text: parts.map((p) => `${p.name}: ${p.lead ? `${p.lead} ` : ''}${score(p)}`).join(', '), leader: null };
+}
+
 // Result line: a final's winner for tournaments, a win tally for two-team series.
 export function summarise(matches) {
   const teams = new Map();
@@ -43,6 +63,10 @@ export function summarise(matches) {
   if (final) {
     if (final.winner) return { kind: 'final', text: `${final.winner} won the final`, winner: final.winner };
     return { kind: 'final', text: final.result || 'Final: no result' };
+  }
+  if (names.length === 2 && matches.length > 1) {
+    const formats = tallyByFormat(matches, names);
+    if (formats) return formats;
   }
   if (names.length === 2) {
     const wins = Object.fromEntries(names.map((t) => [t, 0]));
@@ -56,6 +80,47 @@ export function summarise(matches) {
   return null;
 }
 
+// Puts matches without an event name into the series they were part of.
+const CUP = /world cup|champions trophy|asia cup|world twenty20|world t20|tri[- ]?(nation|series)/i;
+const cupOf = (s) => { const m = CUP.exec(s || ''); return m ? m[0].toLowerCase().replace(/^world t.*/, 'world cup').replace(/^tri.*/, 'tri') : null; };
+const QUALIFIER = /qualif|challenge|league|region|rising stars|east asia|asia pacific|afro/i;
+const span = (r) => ({ r, from: r.run[0].date, to: r.run[r.run.length - 1].date, teams: new Set(r.run.flatMap((m) => m.teams)), comps: new Set(r.run.map((m) => m.c)), sides: new Set(r.run.map((m) => (m.c || '').slice(-2))) });
+
+// One tournament under two names ("World T20" and, for a single match, "ICC World Twenty20") becomes one series.
+export function joinNames(runs) {
+  const cups = runs.filter((r) => cupOf(r.name) && !QUALIFIER.test(r.name)).map(span).sort((a, b) => b.r.run.length - a.r.run.length);
+  const gone = new Set();
+  for (const small of [...cups].reverse()) {
+    const big = cups.find((x) => x !== small && !gone.has(x) && x.r.name !== small.r.name && x.r.run.length > small.r.run.length && cupOf(x.r.name) === cupOf(small.r.name)
+      && [...small.comps].every((c) => x.comps.has(c)) && days(small.to, x.from) <= 3 && days(x.to, small.from) <= 3);
+    if (!big) continue;
+    big.r.run.push(...small.r.run);
+    big.r.run.sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+    gone.add(small);
+    runs.splice(runs.indexOf(small.r), 1);
+  }
+}
+export function adopt(loose, runs) {
+  const spans = runs.map(span);
+  const added = new Set();
+  for (const m of loose) {
+    let best = null;
+    for (const s of spans) {
+      const gap = Math.max(0, days(m.date, s.from), days(s.to, m.date));
+      if (!s.sides.has((m.c || '').slice(-2)) || gap > 30) continue;
+      const known = m.teams.filter((t) => s.teams.has(t)).length;
+      const cup = cupOf(m.art) ? cupOf(m.art) === cupOf(s.r.name) && QUALIFIER.test(m.art) === QUALIFIER.test(s.r.name)
+        // Known only from an article about its ground: during a World Cup its teams play nothing else.
+        : !/\d{4}/.test(m.art || '') && gap === 0 && cupOf(s.r.name) === 'world cup' && !QUALIFIER.test(s.r.name);
+      // A cup match belongs to its cup; any other belongs to the tour between the same two sides.
+      const fits = s.teams.size > 2 ? cup && s.comps.has(m.c) && gap <= 10 && known >= 1 : !cupOf(m.art) && known === 2;
+      if (fits && (!best || gap < best.gap)) best = { s, gap };
+    }
+    if (best) { best.s.r.run.push(m); added.add(best.s.r); }
+  }
+  for (const r of added) r.run.sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+}
+
 // matches: every result (any competition), each with id, c, date, teams, event, stage, winner, result.
 // compGroup: comp id -> group name; leagueComps: Set of comp ids that are leagues.
 export function buildSeries(matches, { compGroup = {}, leagueComps = new Set() } = {}) {
@@ -65,17 +130,21 @@ export function buildSeries(matches, { compGroup = {}, leagueComps = new Set() }
     if (!byName.has(m.event)) byName.set(m.event, []);
     byName.get(m.event).push(m);
   }
-  const out = [];
+  const runs = [];
   for (const [name, list] of byName) {
     list.sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
     let run = [];
-    const flush = () => { if (run.length) out.push(make(name, run)); run = []; };
+    const flush = () => { if (run.length) runs.push({ name, run }); run = []; };
     for (const m of list) {
-      if (run.length && days(run[run.length - 1].date, m.date) > GAP_DAYS) flush();
+      const last = run[run.length - 1];
+      if (last && (m.sn && last.sn ? m.sn !== last.sn : days(last.date, m.date) > GAP_DAYS)) flush();
       run.push(m);
     }
     flush();
   }
+  joinNames(runs);
+  adopt(matches.filter((m) => !m.event && m.date), runs);
+  const out = runs.map((r) => make(r.name, r.run));
 
   function make(name, run) {
     const from = run[0].date;

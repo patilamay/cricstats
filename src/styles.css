@@ -1156,3 +1156,7 @@ table.data tr.row-on td.sorted { font-weight: 700; color: var(--teal-ink); }
   .home-results { grid-template-columns: minmax(0, 1fr); } .home-results li:nth-child(4) { display: none; } .home section + section { margin-top: 1.2rem; }
   .leaders-switch { width: 100%; justify-content: space-between; flex-wrap: nowrap; } .home .leaders-switch .seg button { padding: 0.55rem 0.6rem; font-size: 0.85rem; } .home .section-head { flex-wrap: wrap; }
 }
+.mc-board { margin-top: 0; } .mc-band .mc-result { margin-bottom: 0.7rem; } .mc-result span { margin-left: 0.8rem; font: 500 0.92rem/1.3 var(--body); color: rgb(255 255 255 / 0.86); } .mc-scores button { padding-block: 0.4rem; } .mc-scores small { display: block; margin: 0.25rem 0 0; font-weight: 500; opacity: 0.85; } .mc-facts b { white-space: nowrap; }
+.mc-table a, .mc-facts a { display: inline-block; padding: 0.15rem 0; }
+@media (max-width: 639px) { .res-series { pointer-events: none; } }
+@media (max-width: 359px) { .mc-bat th:last-child, .mc-bat td:last-child { display: none; } .mc-bat td:nth-last-child(2), .mc-bat th:nth-last-child(2) { padding-right: 0.75rem; } .header-inner { column-gap: 0.4rem; padding-inline: 12px; } .wordmark-text { letter-spacing: 0.04em; font-size: 0.92rem; } .account.signin { padding: 0.45rem 0.7rem; font-size: 0.88rem; } .menu-toggle { padding-inline: 0.6rem; font-size: 0.88rem; } }

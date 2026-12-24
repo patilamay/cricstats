@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import {createContext, useContext, useEffect, useLayoutEffect, useRef} from 'react';
+import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { useData } from './data.js';
 import Header from './components/Header.jsx';
 import { AuthProvider } from './auth.jsx';
@@ -28,10 +28,38 @@ export const useComp = (id) => {
   return meta && meta.competitions.find((c) => c.id === id);
 };
 
+// A new page starts at the top. Back and Forward return to where you were on the page.
+const placeKey = (key) => `cricstats.y.${key}`;
+const savePlace = (key) => { try { sessionStorage.setItem(placeKey(key), String(Math.round(window.scrollY))); } catch { /* storage unavailable */ } };
+const readPlace = (key) => { try { return Number(sessionStorage.getItem(placeKey(key))) || 0; } catch { return 0; } };
+
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const type = useNavigationType();
+  const now = useRef(key);
+  useLayoutEffect(() => { now.current = key; }, [key]);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.history.scrollRestoration = 'manual';
+    let wait = 0;
+    const save = () => { clearTimeout(wait); const k = now.current; wait = setTimeout(() => { if (k === now.current) savePlace(k); }, 80); };
+    window.addEventListener('scroll', save, { passive: true });
+    return () => { clearTimeout(wait); window.removeEventListener('scroll', save); };
+  }, []);
+  useEffect(() => {
+    const y = type === 'POP' ? readPlace(key) : 0;
+    window.scrollTo(0, y);
+    if (y) { // the page may still be loading, so wait until it is long enough
+      let tries = 0;
+      const timer = setInterval(() => {
+        const long = document.documentElement.scrollHeight >= y + window.innerHeight;
+        if (long) window.scrollTo(0, y);
+        if (long || ++tries > 60) clearInterval(timer);
+      }, 50);
+      const stop = () => clearInterval(timer);
+      window.addEventListener('wheel', stop, { once: true, passive: true });
+      window.addEventListener('touchstart', stop, { once: true, passive: true });
+      return () => { stop(); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); };
+    }
     if (!hash) return undefined;
     // Links to a section (/about#credits): the page may still be loading, so look for it for a few seconds.
     let tries = 0;

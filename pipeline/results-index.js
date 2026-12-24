@@ -32,13 +32,19 @@ export function writeResultYears(outDir, compMeta) {
   // Series first, so each match can carry its series id (sid) for linking.
   const seen = new Set();
   const all = lists.flat().filter((m) => m && m.id && !seen.has(m.id) && seen.add(m.id));
+  const compGroup = Object.fromEntries(compMeta.map((c) => [c.id, c.group]));
   const series = buildSeries(all, {
-    compGroup: Object.fromEntries(compMeta.map((c) => [c.id, c.group])),
+    compGroup,
     leagueComps: new Set(compMeta.filter((c) => /league/i.test(c.group)).map((c) => c.id)),
   });
   const sidOf = new Map();
   for (const s of series) for (const id of s.ids) sidOf.set(id, s.id);
-  for (const m of all) { const sid = sidOf.get(m.id); if (sid) m.sid = sid; }
+  const nameOf = new Map(series.map((s) => [s.id, s.n]));
+  for (const m of all) {
+    const sid = sidOf.get(m.id);
+    if (sid) { m.sid = sid; if (!m.event) m.event = nameOf.get(sid); }
+    delete m.art; delete m.sn; // only needed to build the series
+  }
 
   const { years, byYear } = splitByYear([all]);
   const dir = path.join(outDir, 'results');

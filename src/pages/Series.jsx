@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
-import { NOT_FOUND, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
+import { NOT_FOUND, counted, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
 import { CompTag, ResultItem, ResultsBand, spanLabel } from '../components/ResultItem.jsx';
@@ -36,6 +36,7 @@ function SeriesList() {
   useEffect(() => { setText(q); }, [q]);
   const set = (patch) => {
     const n = new URLSearchParams(params);
+    n.delete('n');
     for (const [k, v] of Object.entries(patch)) { if (v) n.set(k, v); else n.delete(k); }
     setParams(n, { replace: true });
   };
@@ -61,8 +62,8 @@ function SeriesList() {
   }, [data, q, g, y]);
   const rows = all ? [...major, ...minor].sort((a, b) => b.to.localeCompare(a.to)) : major;
 
-  const [limit, setLimit] = useState(STEP);
-  useEffect(() => { setLimit(STEP); }, [q, g, y, all]);
+  const limit = Math.max(STEP, Number(params.get('n')) || 0); // in the address, so Back returns to the same spot
+  const setLimit = (n) => set({ n: String(n) });
   const visible = rows.slice(0, limit);
   const byYear = [];
   for (const s of visible) {
@@ -110,7 +111,7 @@ function SeriesList() {
                       <Link to={`/series/${s.id}`} className="ser-name">{title(s)}</Link>
                       <div className="ser-meta">
                         <span className="ser-tags">{s.c.map((cid) => <CompTag key={cid} comp={compById[cid]} />)}</span>
-                        <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>
+                        {counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}
                         <span>{spanLabel(s.from, s.to).replace(/ \d{4}$/, '')}</span>
                       </div>
                       <div className="ser-line">{s.r ? <span className="ser-result">{s.r}</span> : <TeamsLine s={s} />}</div>
@@ -162,7 +163,7 @@ function SeriesPage({ id }) {
       <header className="stats-band ser-band">
         <h1>{title(s)}</h1>
         {s.r && <p className="ser-headline">{s.r}</p>}
-        <p className="ser-facts"><span>{spanLabel(s.from, s.to)}</span><span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span><TeamsLine s={s} /></p>
+        <p className="ser-facts"><span>{spanLabel(s.from, s.to)}</span>{counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}<TeamsLine s={s} /></p>
         {leagues.length > 0 && <p className="ser-links">{leagues.map((cid) => <Link key={cid} to={`/stats/${cid}/seasons`}>Top players by season</Link>)}</p>}
       </header>
       {!matches ? <p className="loading">Loading matches…</p> : (

@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { API, getJson, revisionIds, pageContents } from './wiki.js';
-import { findMatchBoxes, parseMatchBox, classify, findFullScorecards } from './matchbox.js';
+import { TEAM_CODES, findMatchBoxes, parseMatchBox, classify, findFullScorecards } from './matchbox.js';
 
 const TEMPLATES = [
   'Template:Two-innings cricket match',
@@ -21,7 +21,7 @@ const TEMPLATES = [
   'Template:Limited overs international',
   'Template:Cricket match batsman status', // full scorecards for notable matches
 ];
-const PARSER_VERSION = 9;
+const PARSER_VERSION = 10;
 // Ashes Tests whose scorecards were removed from Wikipedia in March 2026, taken from the last
 // versions that had them and checked against other sources (see "fixes" and "rev" in the file).
 const GAPS = new URL('./data/ashes-gaps.json', import.meta.url);
@@ -161,7 +161,9 @@ export async function fetchHistory({ cacheDir }) {
 // "Australia won by 45 runs" -> winner, tie/draw/no-result flags.
 export function parseResult(text, teams) {
   const s = (text || '').toLowerCase();
-  const winner = teams.find((t) => s.startsWith(t.toLowerCase()) && /\bwon\b/.test(s)) || null;
+  // "United States won ...", "Australia women won ...", "Australians won ...", "Match tied (India won the Super Over)"
+  const who = (/^(.+?) won\b/.exec(s) || /\((.+?) won (?:the |by |via )?(?:\w+ )?(?:super over|eliminator|bowl[- ]?out)/.exec(s) || [])[1]?.replace(/^(?:match )?tied[^a-z]*/, '').replace(/ women$/, '').trim();
+  const winner = (who && teams.find((t) => { const n = t.toLowerCase(); return n === who || who.startsWith(n) || n.startsWith(`${who} `) || TEAM_CODES[who.toUpperCase()] === t; })) || null;
   return {
     winner,
     tie: !winner && /\btied?\b/.test(s),

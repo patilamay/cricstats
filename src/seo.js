@@ -91,6 +91,8 @@ export function matchSeo(m, comp) {
   };
 }
 
+// A match or two of most international tournaments is in neither source, so their number isn't shown.
+export const counted = (s) => s.nt <= 2 || s.g === 'Leagues';
 export const seriesName = (s) => (s.s ? `${s.n} ${s.s}` : s.n);
 
 export function seriesSeo(s) {
@@ -98,7 +100,7 @@ export function seriesSeo(s) {
     path: `/series/${s.id}`,
     title: full(`${seriesName(s)}: results and scorecards`),
     description: sentences([
-      `${seriesName(s)}: ${plural(s.m, 'match', 'matches')}, ${s.from === s.to ? date(s.from) : `${date(s.from)} to ${date(s.to)}`}.`,
+      `${seriesName(s)}: ${counted(s) ? `${plural(s.m, 'match', 'matches')}, ` : ''}${s.from === s.to ? date(s.from) : `${date(s.from)} to ${date(s.to)}`}.`,
       s.r && `${s.r}.`,
       s.nt > 4 ? `${s.nt} teams.` : `Teams: ${s.t.join(', ')}.`,
       'Results and full scorecards.',

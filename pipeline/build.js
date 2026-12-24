@@ -76,10 +76,11 @@ function sourceDir(comp) {
   return dir;
 }
 
-function summary(m, compId) {
+function summary(m, compId, league) {
   return {
     id: m.id,
     c: compId,
+    sn: league ? m.season : undefined, // tells one season of a league from the next, see series.js
     date: m.date,
     teams: m.teams,
     venue: m.venue,
@@ -264,7 +265,7 @@ async function main() {
       agg.add(m);
       form.add(m, comp.id);
       if (exporter) { exporter.match(raw, m, comp.id); await exporter.drain(); }
-      const s = summary(m, comp.id);
+      const s = summary(m, comp.id, comp.group === 'Leagues');
       compSummaries.push(s);
       allSummaries.push(s);
       fs.writeFileSync(path.join(scratch, `${m.id}.json`), JSON.stringify({ ...m, c: comp.id, players: undefined, names: Object.fromEntries(m.players.map((p) => [p.name, p.id])) }));

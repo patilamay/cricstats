@@ -91,13 +91,13 @@ export function mergeHistory({ byComp: found, allSummaries, people, tmpOut, comp
 
       results.push({
         id, c: compId, date: m.date, teams: m.teams, venue: m.venue, city: null, event: null, stage: null,
-        result: m.result || 'Result not recorded', winner: out.winner, hist: true,
+        result: m.result || 'Result not recorded', winner: out.winner, hist: true, art: m.article || undefined,
         scores: m.innings.map((i) => ({ team: i.team, r: i.r, w: i.w, o: i.overs || undefined, dec: i.dec || undefined })),
       });
 
       const opp = (team) => m.teams.find((t) => t !== team) || null;
       writeJson(path.join(tmpOut, 'match', `${id}.json`), {
-        id, c: compId, hist: true, date: m.date, teams: m.teams, venue: m.venue, result: m.result, toss: m.toss,
+        id, c: compId, hist: true, date: m.date, teams: m.teams, venue: m.venue, result: m.result, winner: out.winner, toss: m.toss,
         umpires: m.umpires, pomText: m.pom, cricinfo: m.cricinfo, article: m.article, rev: m.rev,
         innings: m.innings.map((i) => ({
           team: i.team, runs: i.r, wkts: i.w, overs: i.overs, declared: i.dec, total: total(i),
