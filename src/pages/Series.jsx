@@ -16,7 +16,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 const norm = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
 
 function TeamsLine({ s }) {
-  if (s.nt > 4) return <span className="ser-teams">{s.nt} teams</span>;
+  if (s.nt > 4) return s.x ? null : <span className="ser-teams">{s.nt} teams</span>;
   return (
     <span className="ser-teams">
       {s.t.map((t, i) => <Fragment key={t}>{i > 0 && (s.nt === 2 ? ' v ' : ', ')}<Flag name={t} />{t}</Fragment>)}
@@ -138,8 +138,10 @@ function SeriesPage({ id }) {
   useSeo(data && (s ? seriesSeo(s) : NOT_FOUND));
   const compById = useMemo(() => Object.fromEntries(meta.competitions.map((x) => [x.id, x])), [meta]);
   const [matches, setMatches] = useState(null);
-  const [limit, setLimit] = useState(STEP);
-  useEffect(() => { setLimit(STEP); setMatches(null); }, [id]);
+  const [params, setParams] = useSearchParams();
+  const limit = Math.max(STEP, Number(params.get('n')) || 0);
+  const setLimit = (n) => setParams({ n: String(n) }, { replace: true, preventScrollReset: true });
+  useEffect(() => { setMatches(null); }, [id]);
   useEffect(() => {
     if (!s) return undefined;
     let live = true;

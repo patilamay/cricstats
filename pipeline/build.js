@@ -81,6 +81,7 @@ function summary(m, compId, league) {
     id: m.id,
     c: compId,
     sn: league ? m.season : undefined, // tells one season of a league from the next, see series.js
+    mn: m.matchNumber || undefined, // shows when a series has matches we don't, see series.js
     date: m.date,
     teams: m.teams,
     venue: m.venue,

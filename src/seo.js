@@ -92,7 +92,7 @@ export function matchSeo(m, comp) {
 }
 
 // A match or two of most international tournaments is in neither source, so their number isn't shown.
-export const counted = (s) => s.nt <= 2 || s.g === 'Leagues';
+export const counted = (s) => (s.nt <= 2 && !s.x) || s.g === 'Leagues';
 export const seriesName = (s) => (s.s ? `${s.n} ${s.s}` : s.n);
 
 export function seriesSeo(s) {

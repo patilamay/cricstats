@@ -24,7 +24,7 @@ export default function About() {
             Two places. <a href="https://cricsheet.org">Cricsheet</a> publishes ball-by-ball records, which exist for most matches since about 2002: {num(meta.totals.matches)} of them are here.
             {' '}<a href="https://en.wikipedia.org/">Wikipedia</a> fills in the rest: players' career totals, and summaries of older matches back to the first Test in 1877.
           </p>
-          <p>An international career is the total on the player's Wikipedia page, plus every match Cricsheet has recorded since that page was updated. League figures come from Cricsheet alone.</p>
+          <p>We use Cricsheet alone when it covers a player's whole career. Otherwise it's the total on their Wikipedia page, plus every match Cricsheet has recorded since that page was updated.</p>
         </Q>
         <Q q="What is missing?">
           <ul>

@@ -16,8 +16,9 @@ export default function Glossary() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
   const group = GLOSSARY.find((x) => x.key === params.get('g')) || GLOSSARY[0];
-  const s = q.trim().toLowerCase();
-  const rank = (t) => (t.term.toLowerCase().startsWith(s) ? 0 : `${t.term} ${t.also || ''}`.toLowerCase().includes(s) ? 1 : t.definition.toLowerCase().includes(s) ? 2 : 3);
+  const plain = (x) => x.toLowerCase().replace(/[’‘]/g, "'");
+  const s = plain(q.trim());
+  const rank = (t) => (plain(t.term).startsWith(s) ? 0 : plain(`${t.term} ${t.also || ''}`).includes(s) ? 1 : plain(t.definition).includes(s) ? 2 : 3);
   const found = s ? GLOSSARY.flatMap((x) => x.terms).filter((t) => rank(t) < 3).sort((a, b) => rank(a) - rank(b)) : null;
   return (
     <div className="page glossary-page">

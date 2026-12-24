@@ -278,15 +278,6 @@ if r:
     r = r[0]
     facts.append(fact('oddity', 'Did you know?', f"{r['player']} took {r['wickets']} Test wickets without a single five-wicket haul — the most by anyone.",
                       'Most Test wickets without a five-wicket haul', player_link(r['player_id'], r['player']), key='test:no5'))
-r = rows("""SELECT b.player_id, coalesce(any_value(p.full_name), any_value(b.player)) AS name, sum(b.runs) AS runs,
-              round(100.0 * sum(b.runs) / sum(b.balls), 1) AS sr
-            FROM batting b JOIN matches m USING (match_id) LEFT JOIN players p ON p.player_id = b.player_id
-            WHERE m.competition_id = 't20i-m' GROUP BY b.player_id HAVING sum(b.runs) >= 1500 ORDER BY sr DESC LIMIT 1""")
-if r:
-    r = r[0]
-    facts.append(fact('oddity', 'Did you know?', f"Among men with 1,500+ T20I runs, {r['name']} scores fastest: a strike rate of {r['sr']}.",
-                      'Best T20I strike rate, minimum 1,500 runs', player_link(r['player_id'], r['name']), key='t20i:sr'))
-
 # 5. On this day: the biggest performances, keyed by every calendar day the match was played.
 thresholds = {'test-m': (200, 8), 'odi-m': (150, 6), 't20i-m': (100, 5), 'test-w': (150, 7), 'odi-w': (130, 6), 't20i-w': (90, 5)}
 big = []

@@ -816,7 +816,7 @@ h1 .flag, h2 .flag { width: 1em; height: 0.75em; vertical-align: 0.02em; }
 .ask-title { font-size: clamp(1.9rem, 4.6vw, 2.7rem); letter-spacing: -0.02em; margin: 0.9rem 0 1.4rem; color: var(--ink); }
 .ask-form { padding: 0.4rem 0.4rem 0.4rem 0.5rem; }
 .ask-form input { font-size: 1.12rem; padding: 0.8rem 0.9rem; }
-.ask-form input::placeholder { color: var(--muted); opacity: 0.85; transition: opacity 0.3s ease; }
+.ask-form input::placeholder { color: var(--muted); opacity: 1; transition: opacity 0.3s ease; }
 .ask-form button { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0; border-radius: 50%; background: var(--coral); flex: none; transition: transform 0.15s ease, opacity 0.2s ease; }
 .ask-form button:not(:disabled):hover { transform: translateY(-1px); }
 .ask-form button:disabled { opacity: 0.3; }
@@ -1171,3 +1171,8 @@ table.data tr.row-on td.sorted { font-weight: 700; color: var(--teal-ink); }
 @media (max-width: 799px) { .gl-list { columns: 1; } }
 @media (max-width: 639px) { .gl-band { grid-template-columns: 1fr; gap: 0.6rem; } .gl-band h1, .about-page .stats-band h1 { font-size: 1.6rem; } .gl-groups { gap: 0.3rem; } .gl-groups button { padding: 0.42rem 0.75rem; font-size: 0.86rem; } .gl-list div { grid-template-columns: 6.6rem minmax(0, 1fr); padding: 0.6rem 0.8rem; font-size: 0.93rem; } .ab-credits li { grid-template-columns: 1fr; } .ask-band { padding: 1.3rem 0.8rem; } }
 @media (max-width: 359px) { .home-links a { padding: 0; font-size: 0.82rem; } .menu-toggle { padding-inline: 0.5rem; gap: 0.3rem; font-size: 0.82rem; } .menu-toggle svg { width: 1rem; } .wordmark { gap: 0.3rem; } .wordmark-text { letter-spacing: 0; } .account.signin { padding-inline: 0.55rem; font-size: 0.82rem; } }
+input::placeholder { color: var(--muted); opacity: 1; }
+.ask-form { align-items: center; }
+@media (min-width: 560px) and (max-width: 800px) { .menu-toggle { order: 3; margin-left: 0; } .header-inner .account { order: 4; } .site-header .player-search { order: 1; flex: 1 1 12rem; width: auto; } #site-nav { order: 5; } }
+@media (min-width: 801px) and (max-width: 1080px) { .header-inner { gap: 0.7rem; flex-wrap: nowrap; } .site-header .player-search { flex: 0 1 15.5rem; min-width: 7rem; width: auto; } #site-nav a { padding-inline: 0.5rem; font-size: 0.92rem; } #site-nav a::after { left: 0.5rem; right: 0.5rem; } .wordmark-text { letter-spacing: 0.06em; } .site-header .player-search + .theme-toggle, .site-header .theme-toggle + .account { margin-left: 0; } }
+@media (max-width: 359px) { .leader-who a { font-size: 0.8rem; } }

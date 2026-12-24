@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { API, getJson, revisionIds, pageContents } from './wiki.js';
-import { TEAM_CODES, findMatchBoxes, parseMatchBox, classify, findFullScorecards } from './matchbox.js';
+import { TEAM_CODES, seasonYear, findMatchBoxes, parseMatchBox, classify, findFullScorecards } from './matchbox.js';
 
 const TEMPLATES = [
   'Template:Two-innings cricket match',
@@ -21,7 +21,7 @@ const TEMPLATES = [
   'Template:Limited overs international',
   'Template:Cricket match batsman status', // full scorecards for notable matches
 ];
-const PARSER_VERSION = 10;
+const PARSER_VERSION = 11;
 // Ashes Tests whose scorecards were removed from Wikipedia in March 2026, taken from the last
 // versions that had them and checked against other sources (see "fixes" and "rev" in the file).
 const GAPS = new URL('./data/ashes-gaps.json', import.meta.url);
@@ -101,9 +101,34 @@ export function extractFromArticle(title, text) {
     const comp = classify(m, title);
     if (!comp) continue;
     delete m.headings;
+    if (m.teams[0] === m.teams[1]) continue; // a typo in the article
+    m.date = tourDate(title, m.date);
+    m.result = cleanResult(m);
     out.push({ ...m, comp, article: title });
   }
   return out;
+}
+
+// "Pakistani cricket team in New Zealand in 1988–89": a match dated ten years earlier has a typo in its year.
+export function tourDate(title, date) {
+  const t = /\bteam in .* in (\d{4})(?:[–-]\d{2,4})?$/.exec(title || '');
+  if (!t) return date;
+  const [y, first] = [Number(date.slice(0, 4)), Number(t[1])];
+  if (y === first || y === first + 1) return date;
+  return `${seasonYear(title, Number(date.slice(5, 7)))}${date.slice(4)}`;
+}
+
+// "NZL won by 5 wickets" -> "New Zealand won by 5 wickets"; "won by41 runs" -> "won by 41 runs".
+// Old kits are written "{{cr|IND|1928}}", which can leave "1928 won by 8 wickets": the scores say who won.
+export function cleanResult({ result, innings }) {
+  if (!result) return result;
+  let s = result.replace(/\bby(?=\d)/g, 'by ').replace(/^([A-Z]{2,4})(?= (?:women )?won\b)/, (c) => TEAM_CODES[c] || c);
+  const how = /^\d{4} won by \d+ (runs|wickets?)/.exec(s);
+  if (how && innings.length === 2) {
+    const [a, b] = innings;
+    s = s.replace(/^\d{4}/, how[1] === 'runs' ? (a.r > b.r ? a : b).team : b.team);
+  }
+  return s;
 }
 
 export async function fetchHistory({ cacheDir }) {

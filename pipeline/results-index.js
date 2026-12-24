@@ -43,7 +43,7 @@ export function writeResultYears(outDir, compMeta) {
   for (const m of all) {
     const sid = sidOf.get(m.id);
     if (sid) { m.sid = sid; if (!m.event) m.event = nameOf.get(sid); }
-    delete m.art; delete m.sn; // only needed to build the series
+    delete m.art; delete m.sn; delete m.mn; // only needed to build the series
   }
 
   const { years, byYear } = splitByYear([all]);
