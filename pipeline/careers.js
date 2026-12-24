@@ -52,9 +52,11 @@ export function fromWiki(wf) {
   let rc;
   if (wf.wk > 0 && wf.bavg != null) rc = Math.round(wf.bavg * wf.wk);
   else rc = wf.balls ? null : 0; // runs conceded unknown when balls bowled but no wickets
+  // Nobody averages five dismissals a match: 250 catches in 7 Tests is a first-class figure in the wrong column. Better none than that.
+  const field = wf.ct == null || wf.ct + (wf.st || 0) > 5 * wf.m ? { ct: null, st: null } : { ct: wf.ct, st: wf.st };
   return {
     m: wf.m, r: wf.r, outs, c100: wf.c100, c50: wf.c50, hs: wf.hs, hsNo: wf.hsNo,
-    balls: wf.balls, rc, wk: wf.wk, w5: wf.w5, w10: wf.w10, bbi: wf.bbi, ct: wf.ct, st: wf.st,
+    balls: wf.balls, rc, wk: wf.wk, w5: wf.w5, w10: wf.w10, bbi: wf.bbi, ...field,
   };
 }
 
@@ -81,8 +83,7 @@ function addLines(base, lines) {
     t.w5 += l.w5;
     if (l.wk >= 10) t.w10 += 1;
     if (l.bbiW > 0) t.bbi = betterBbi(t.bbi, { w: l.bbiW, r: l.bbiR });
-    t.ct += l.ct;
-    t.st += l.st;
+    if (t.ct != null) { t.ct += l.ct; t.st += l.st; }
   }
   return t;
 }

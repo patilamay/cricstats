@@ -24,7 +24,8 @@ import { prepare } from './cricsheet.js';
 import { parseMatch } from './parse.js';
 import { CompetitionAggregator } from './aggregate.js';
 import { buildLeaders } from './leaders.js';
-import { overview } from './overview.js';
+import { teamNow } from './teams.js';
+import { overview, withCareerBests } from './overview.js';
 import { writeResultYears } from './results-index.js';
 import { commonsPath, fetchWikiCareers, parseRegister, photoCredits } from './wiki.js';
 import { WIKI_FORMAT, asWomen, combine } from './careers.js';
@@ -159,7 +160,7 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
       src[career.src] += 1;
       const name = w ? wikiName(w) : csRow.n;
       // When Wikipedia supplies most of a career (e.g. matches Cricsheet withholds), lead with the player's country.
-      const country = w && w.country && w.country.length < 40 ? w.country : null;
+      const country = w && w.country && w.country.length < 40 ? teamNow(w.country) : null;
       const csTeams = csRow ? csRow.t : [];
       const teams = country && (career.src !== 'c' || !csTeams.length) ? [country, ...csTeams.filter((t) => t !== country)] : csTeams;
       table.push({ id, n: name, t: teams, ...career });
@@ -472,6 +473,11 @@ async function main() {
   for (const c of compMeta) {
     const read = (n) => readJson(path.join(tmpOut, 'comp', c.id, `${n}.json`));
     const rows = c.alltime ? readJson(path.join(tmpOut, 'alltime', `${c.id}.json`)) : read('stats');
+    if (c.histMatches) {
+      const records = withCareerBests(read('records'), rows);
+      for (const key of ['highestScores', 'bestFigures']) fullNames(records[key], full, 'name');
+      writeJson(path.join(tmpOut, 'comp', c.id, 'records.json'), records);
+    }
     writeJson(path.join(tmpOut, 'comp', c.id, 'overview.json'), overview(c, { rows, teams: read('teams'), records: read('records'), people }));
   }
   writeJson(path.join(tmpOut, 'leaders.json'), leaders);

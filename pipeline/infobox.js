@@ -160,6 +160,7 @@ export function asOfDate(dateParam, yearParam) {
 }
 const iso = (y, mo, d) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+const WIDER = { Test: /^W?(FC|FIRSTCLASS|FIRSTCLASSCRICKET)$/, ODI: /^W?(LA|LISTA|LISTACRICKET)$/, T20I: /^W?(T20|TWENTY20)$/ };
 const fieldName = (k) => k.replace(/[\s_/]+/g, '');
 
 // Full parse → { name, country, asof, formats: { 'Test-m': {...}, 'ODI-w': {...} } } or null.
@@ -174,6 +175,8 @@ export function parseInfobox(wikitext) {
   const female = /^(y|yes|true|1)$/i.test(clean(p.female) || '');
   const formats = {};
   const rejected = [];
+  const labels = [1, 2, 3, 4, 5, 6].map((i) => clean(p[`column${i}`]).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  const catchesIn = (re) => { const i = labels.findIndex((l) => re.test(l)); return i < 0 ? null : pair(fields[fieldName(`catches/stumpings${i + 1}`)])[0]; };
   for (let i = 1; i <= 6; i++) {
     const col = columnFormat(p[`column${i}`]);
     if (!col) continue;
@@ -182,6 +185,9 @@ export function parseInfobox(wikitext) {
     if (!m) continue;
     const [c100, c50] = pair(g('100s/50s'));
     const [ct, st] = pair(g('catches/stumpings'));
+    // Every Test is also a first-class match, and so on: more catches in the smaller set means the figures were typed into the wrong columns.
+    const whole = catchesIn(WIDER[col.format]);
+    const muddled = whole != null && ct > whole;
     const ts = topScore(g('top score'));
     const bb = bestBowling(g('best bowling'));
     const rec = {
@@ -198,8 +204,8 @@ export function parseInfobox(wikitext) {
       w5: toInt(g('fivefor')) ?? 0,
       w10: toInt(g('tenfor')) ?? 0,
       bbi: bb,
-      ct: ct ?? 0,
-      st: st ?? 0,
+      ct: muddled ? null : ct ?? 0,
+      st: muddled ? null : st ?? 0,
     };
     // Early Tests used 4-, 5- and 8-ball overs, so balls bowled can look odd next to the average.
     // If balls and bowling average don't fit together, keep everything except balls (economy becomes blank).

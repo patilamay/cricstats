@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, NavLink, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useComp, useMeta } from '../App.jsx';
 import { useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
@@ -8,6 +8,8 @@ import { useSeo } from '../useSeo.js';
 import DataTable from '../components/DataTable.jsx';
 import StatsOverview from '../components/StatsOverview.jsx';
 import StatsTable from '../components/StatsTable.jsx';
+import { initialName } from '../shortNames.js';
+import { useNarrow } from '../useNarrow.js';
 import { useTabScroll } from '../useTabScroll.js';
 import { PlayerLink, Team } from '../components/Bits.jsx';
 import { ResultItem } from '../components/ResultItem.jsx';
@@ -18,28 +20,32 @@ const PLAYER_TABS = ['batting', 'bowling', 'fielding'];
 // One record at a time, ten rows, with the rest a tap away.
 function Records({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/records.json`);
-  const [pick, setPick] = useState('highestTotals');
+  const [search, setSearch] = useSearchParams(); // in the address, so Back from a scorecard returns to the same list
   const [all, setAll] = useState(false);
   if (error) return <p className="notice">Records didn’t load. Refresh to try again.</p>;
   if (!data) return <p className="loading">Loading records…</p>;
   const side = (r) => <><Team name={r.team} /> <span className="muted">v {r.opp}</span></>;
-  const player = (r, more) => <><PlayerLink id={r.id} name={r.name} /> <span className="muted">{more}v {r.opp}</span></>;
+  const player = (r, more) => <><PlayerLink id={r.id} name={r.name} /> <span className="muted">{more}{r.opp && `v ${r.opp}`}</span></>;
   const lists = {
     highestTotals: ['Highest totals', (r) => `${r.runs}${r.allOut ? '' : `/${r.wkts}`}${r.declared ? 'd' : ''}`, side],
-    lowestTotals: ['Lowest totals', (r) => r.runs, side],
+    ...(isComplete(comp) && { lowestTotals: ['Lowest totals', (r) => r.runs, side] }), // a missing match could be the lowest
     highestScores: ['Highest scores', (r) => `${r.runs}${r.no ? '*' : ''}`, (r) => player(r, r.balls != null ? `${r.balls} balls ` : '')],
     bestFigures: ['Best bowling', (r) => `${r.wkts}/${r.runs}`, (r) => player(r, '')],
     ...(isComplete(comp) && { mostSixesInnings: ['Most sixes', (r) => r.sixes, (r) => player(r, `${r.runs}${r.no ? '*' : ''} off ${r.balls} `)] }),
   };
+  const pick = lists[search.get('list')] ? search.get('list') : 'highestTotals';
+  const choose = (k) => { setSearch(k === 'highestTotals' ? {} : { list: k }, { replace: true, preventScrollReset: true }); setAll(false); };
   const [title, value, who] = lists[pick];
   const rows = data[pick];
   return (
     <>
-      <div className="stat-filters"><Seg label="Which record" value={pick} options={Object.entries(lists).map(([k, l]) => [k, l[0]])} onChange={(k) => { setPick(k); setAll(false); }} /></div>
+      <div className="stat-filters"><Seg label="Which record" value={pick} options={Object.entries(lists).map(([k, l]) => [k, l[0]])} onChange={choose} />
+        <select className="narrow-pick" aria-label="Which record" value={pick} onChange={(e) => choose(e.target.value)}>{Object.entries(lists).map(([k, l]) => <option key={k} value={k}>{l[0]}</option>)}</select>
+      </div>
       <h2 className="visually-hidden">{title}</h2>
       <ol className="rec-rows">
         {rows.slice(0, all ? rows.length : 10).map((r, i) => (
-          <li key={`${r.match}-${i}`}><b>{value(r)}</b><span className="rr-who">{who(r)}</span><Link to={`/match/${r.match}`}>{date(r.date)}</Link></li>
+          <li key={i}><b>{value(r)}</b><span className="rr-who">{who(r)}</span>{r.match && <Link to={`/match/${r.match}`}>{date(r.date)}</Link>}</li>
         ))}
       </ol>
       {!all && rows.length > 10 && <button type="button" className="rec-all" onClick={() => setAll(true)}>Show top {rows.length}</button>}
@@ -60,7 +66,7 @@ function Teams({ comp }) {
     ...(any('t') ? [{ key: 't', label: 'Tied', get: (r) => r.t }] : []),
     ...(comp.format === 'Test' ? [{ key: 'd', label: 'Drawn', get: (r) => r.d }] : []),
     ...(any('nr') ? [{ key: 'nr', label: 'NR', title: 'No result', get: (r) => r.nr }] : []),
-    { key: 'pct', label: 'Win %', title: 'Wins as a share of matches won or lost', get: (r) => r.pct, render: (r) => <span className="pct"><i style={{ width: `${r.pct || 0}%` }} aria-hidden="true" />{dec(r.pct, 1)}</span> },
+    { key: 'pct', label: 'Win %', title: 'Wins as a share of matches won or lost', get: (r) => r.pct, render: (r) => dec(r.pct, 1) },
   ];
   return <DataTable rows={data} columns={cols} pageSize={25} initialSort={{ key: 'w', desc: true }} rowKey={(r) => r.team} noun="teams" caption={`${comp.name} team results`} />;
 }
@@ -69,8 +75,11 @@ const Step = ({ to, label, d, onClick }) => <button type="button" aria-label={la
 
 function Seasons({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/seasons.json`);
-  const [key, setKey] = useState(null);
+  const [search, setSearch] = useSearchParams();
+  const key = search.get('season');
+  const setKey = (k) => setSearch({ season: k }, { replace: true, preventScrollReset: true });
   const [part, setPart] = useState('runs');
+  const narrow = useNarrow();
   if (error) return <p className="notice">Seasons didn’t load. Refresh to try again.</p>;
   if (!data) return <p className="loading">Loading seasons…</p>;
   const seasons = completeSeasons(comp, data);
@@ -78,13 +87,13 @@ function Seasons({ comp }) {
   if (!season) return <p className="muted">No seasons yet.</p>;
   const at = seasons.indexOf(season);
   const head = (cols) => <thead><tr><th className="text stick">Player</th>{cols.map((c) => <th key={c} className="num">{c}</th>)}</tr></thead>;
-  const row = (p, cells) => <tr key={p.id}><td className="text stick"><PlayerLink id={p.id} name={p.n} /></td>{cells.map((c, i) => <td key={i} className={`num${i === 0 ? ' sorted' : ''}`}>{c}</td>)}</tr>;
+  const row = (p, cells) => <tr key={p.id}><td className="text stick"><PlayerLink id={p.id} name={narrow ? initialName(p.n) : p.n} /></td>{cells.map((c, i) => <td key={i} className={`num${i === 0 ? ' sorted' : ''}`}>{c}</td>)}</tr>;
   return (
     <div className="seasons">
       <div className="season-top">
         <div className="season-step">
           <Step to={seasons[at + 1]} label="Season before" d="M12.5 4l-6 6 6 6" onClick={setKey} />
-          <select aria-label="Season" value={season.key} onChange={(e) => setKey(e.target.value)}>{seasons.map((s) => <option key={s.key} value={s.key}>{s.key}</option>)}</select>
+          <select aria-label="Season" value={season.key} onChange={(e) => setKey(e.target.value)}>{data.map((s) => { const whole = seasons.includes(s); return <option key={s.key} value={s.key} disabled={!whole}>{s.key}{whole ? '' : ' (incomplete)'}</option>; })}</select>
           <Step to={seasons[at - 1]} label="Season after" d="M7.5 4l6 6-6 6" onClick={setKey} />
         </div>
         <p>{season.champion ? <><span className="muted">Champions</span> <b>{season.champion}</b></> : <span className="muted">{num(season.matches)} matches played</span>}</p>
@@ -122,7 +131,10 @@ const SIDES = [['Men\'s internationals', 'Men'], ['Women\'s internationals', 'Wo
 function Switch({ comp, tab }) {
   const { competitions } = useMeta();
   const strip = useRef(null);
-  const to = (c) => `/stats/${c.id}${tab === 'overview' || !statsTabs(c).some(([t]) => t === tab) ? '' : `/${tab}`}`;
+  const { search } = useLocation();
+  // The sort and the team come along; the table ignores what the next competition doesn't have.
+  const kept = new URLSearchParams([...new URLSearchParams(search)].filter(([k]) => (PLAYER_TABS.includes(tab) ? ['sort', 'up', 'team'] : tab === 'records' ? ['list'] : []).includes(k))).toString();
+  const to = (c) => `/stats/${c.id}${tab === 'overview' || !statsTabs(c).some(([t]) => t === tab) ? '' : `/${tab}${kept && `?${kept}`}`}`;
   const inSide = (g) => competitions.filter((c) => c.group === g);
   // Men's ODIs to women's ODIs, not to women's Tests.
   const twin = (g) => inSide(g).find((c) => c.format === comp.format) || inSide(g)[0];
@@ -159,9 +171,9 @@ export default function Stats() {
     <div className="page stats-page">
       <header className="stats-band">
         <Switch comp={comp} tab={tab} />
-        <div className="sb-title">
+        <div className={`sb-title${isComplete(comp) ? '' : ' said'}`}>
           <h1>{comp.name}</h1>
-          <p>{num(comp.matches + (comp.histMatches || 0))} matches since {(comp.firstMatch || comp.from).slice(0, 4)}</p>
+          {isComplete(comp) && <p>{num(comp.matches)} matches since {comp.from.slice(0, 4)}</p>}
         </div>
       </header>
       <nav className="tabs" ref={tabsRef} aria-label={`${comp.name} sections`}>

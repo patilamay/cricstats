@@ -1,6 +1,7 @@
 // The front page of each competition: who leads each list, and a few facts about the teams.
 import { places } from '../src/lists.js';
 import { STEPS, bar } from '../src/qualify.js';
+import { teamNow } from './teams.js';
 
 const SHOWN = 3;
 const bbi = (s) => { if (!s) return null; const [w, r] = s.split('/').map(Number); return w * 1000 - r; };
@@ -48,8 +49,24 @@ function teamFacts(teams, records) {
   // A share of wins says little about a side that has hardly played.
   const min = [100, 50, 20, 10].find((s) => teams.filter((t) => t.m >= s).length >= 4) || 1;
   const best = teams.filter((t) => t.m >= min && t.pct != null).sort((a, b) => b.pct - a.pct)[0];
-  if (best) facts.push({ title: 'Best win rate', v: `${Math.round(best.pct)}%`, team: best.team, sub: min > 1 ? `of sides with ${min}+ matches` : `in ${best.m} matches` });
-  return facts;
+  if (best) facts.push({ title: 'Best win rate', v: `${Math.round(best.pct)}%`, team: best.team, sub: min > 1 ? `${min}+ matches` : `in ${best.m} matches` });
+  return facts.map((f) => ({ ...f, team: teamNow(f.team), ...(f.opp && { opp: teamNow(f.opp) }) }));
+}
+
+// Some old matches are missing, so a famous innings can be too, though the player's career figures have it. Those are added, without a match to open.
+export function withCareerBests(records, rows) {
+  const add = (list, bests, order) => {
+    const have = new Set(list.map((x) => `${x.id} ${x.runs} ${x.wkts ?? ''}`));
+    const last = list[list.length - 1];
+    const more = bests.filter((x) => (!last || order(x, last) <= 0) && !have.has(`${x.id} ${x.runs} ${x.wkts ?? ''}`));
+    return [...list, ...more].sort(order).slice(0, Math.max(list.length, 25));
+  };
+  const who = (r) => ({ id: r.id, name: r.n, team: r.t[0] });
+  return {
+    ...records,
+    highestScores: add(records.highestScores, rows.filter((r) => r.hs).map((r) => ({ ...who(r), runs: r.hs, no: !!r.hsNo })), (a, b) => b.runs - a.runs),
+    bestFigures: add(records.bestFigures, rows.filter((r) => r.bbi).map((r) => { const [wkts, runs] = r.bbi.split('/').map(Number); return { ...who(r), wkts, runs }; }), (a, b) => b.wkts - a.wkts || a.runs - b.runs),
+  };
 }
 
 // people: Map(id -> player), for photos and the short names printed on shirts.
@@ -59,6 +76,7 @@ export function overview(comp, { rows, teams, records, people }) {
   return {
     players: rows.length,
     boards: (comp.alltime ? CAREER : LEAGUE).map((k) => board(k, all)).filter((b) => b.rows.length).map((b) => ({ ...b, rows: b.rows.map((r, i) => (i ? r : face(r))) })),
-    teams: teamFacts(teams, records),
+    // Wins and lowest totals need every match played, and the internationals still have gaps.
+    teams: comp.histMatches ? [] : teamFacts(teams, records),
   };
 }

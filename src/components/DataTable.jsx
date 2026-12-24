@@ -5,7 +5,7 @@ import { useNarrow } from '../useNarrow.js';
 // columns: { key, label, title?, get(row) -> sortable value, render?(row), text? (left-aligned), desc? (sort high→low first),
 //            under?(row) (on phones: shown under the first column, instead of having its own) }
 // focus: key of a row to pick out; the table opens on its page and follows it as the sorting changes.
-// above(sort key, focused row): shown over the table. onSort(key): told when the reader sorts by something else.
+// above(sort key, focused row): shown over the table. onSort({ key, desc }): told when the reader sorts by something else.
 export default function DataTable({ rows, columns: allColumns, initialSort, pageSize = 50, rowKey = (r) => r.id, rank = true, caption, emptyText = 'Nothing to show.', noun = 'rows', focus, above, onSort: tell }) {
   const [sort, setSort] = useState(initialSort || { key: allColumns[0].key, desc: true });
   const [page, setPage] = useState(0);
@@ -55,9 +55,9 @@ export default function DataTable({ rows, columns: allColumns, initialSort, page
   const view = sorted.slice(page * pageSize, page * pageSize + pageSize);
 
   const onSort = (c) => {
-    if (tell) tell(c.key);
-    if (c.key === sort.key) setSort({ key: c.key, desc: !sort.desc });
-    else setSort({ key: c.key, desc: c.desc !== false && !c.text });
+    const next = { key: c.key, desc: c.key === sort.key ? !sort.desc : c.desc !== false && !c.text };
+    setSort(next);
+    if (tell) tell(next);
   };
 
   return (
