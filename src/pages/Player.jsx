@@ -9,6 +9,7 @@ import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart } from '../
 import { teamColours } from '../teamColours.js';
 import { playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
+import Shirt from '../components/Shirt.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
 
 // Keyed by player, so the chart and table choices start fresh for each one.
@@ -22,7 +23,7 @@ function Head({ p, teams, totals }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="kit-head">
-      <div className="kit-photo"><Avatar photo={p.photo && p.photo.f} name={p.fn || p.n} size="lg" /></div>
+      <div className="kit-photo"><Avatar photo={p.photo && p.photo.f} size="lg"><Shirt name={p.fn || p.n} short={p.n} team={teams.all[0]} /></Avatar></div>
       <div className="kit-trim" aria-hidden="true">{teamColours(teams.all[0]).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
       <div className="kit-body">
         <h1>{p.fn || p.n}</h1>

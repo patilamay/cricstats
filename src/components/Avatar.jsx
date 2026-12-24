@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-// A player's photo from Wikimedia Commons, or their initials when there is none (or it fails to load).
+// A player's photo from Wikimedia Commons, or `children` (their initials, if not given) when there is none or it fails to load.
 // `photo` is the stored path "ab/File_name.jpg"; Commons serves thumbnails at standard widths.
 const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons/';
 
@@ -22,9 +22,10 @@ const initials = (name = '') => {
   return (first + last).toUpperCase();
 };
 
-export default function Avatar({ photo, name, size = 'sm' }) {
+export default function Avatar({ photo, name, size = 'sm', children }) {
   const [failed, setFailed] = useState(false);
   const src = !failed && photoUrl(photo, size === 'lg' ? 330 : 120);
+  if (!src && children) return children;
   return (
     <span className={`avatar avatar-${size}${src ? '' : ' avatar-none'}`} aria-hidden="true">
       {src
