@@ -1176,3 +1176,4 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @media (min-width: 560px) and (max-width: 800px) { .menu-toggle { order: 3; margin-left: 0; } .header-inner .account { order: 4; } .site-header .player-search { order: 1; flex: 1 1 12rem; width: auto; } #site-nav { order: 5; } }
 @media (min-width: 801px) and (max-width: 1080px) { .header-inner { gap: 0.7rem; flex-wrap: nowrap; } .site-header .player-search { flex: 0 1 15.5rem; min-width: 7rem; width: auto; } #site-nav a { padding-inline: 0.5rem; font-size: 0.92rem; } #site-nav a::after { left: 0.5rem; right: 0.5rem; } .wordmark-text { letter-spacing: 0.06em; } .site-header .player-search + .theme-toggle, .site-header .theme-toggle + .account { margin-left: 0; } }
 @media (max-width: 359px) { .leader-who a { font-size: 0.8rem; } }
+.leader .pl-pic .shirt { inset: 0.35rem 0 0; height: calc(100% - 0.35rem); }
