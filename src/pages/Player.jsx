@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { playerShard, useData } from '../data.js';
-import { date, dec, num, overs } from '../format.js';
+import { date, num } from '../format.js';
 import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
 import { firstChoice, playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
+import CareerTables from '../components/CareerTables.jsx';
 import Shirt from '../components/Shirt.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
 
@@ -61,10 +62,6 @@ function PlayerPage({ id }) {
   const career = p.career || {};
   const careerComps = meta.competitions.filter((c) => career[c.id]);
   const teams = playerTeams({ country: p.country, comps, of: (c) => p.comps[c].t, games: p.tm });
-  const whole = comps.filter((c) => !career[c.id] || career[c.id].src === 'c'); // every match has full data
-  const batting = whole.filter((c) => p.comps[c.id].b);
-  const bowling = whole.filter((c) => p.comps[c.id].w);
-  const fielding = whole.filter((c) => p.comps[c.id].f);
   const { matches, runs: totalRuns, wickets: totalWkts, catches: totalCt } = playerTotals(p);
   const wikiUrl = p.wiki ? `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki.replace(/ /g, '_'))}` : null;
   const allBalls = careerComps.every((c) => career[c.id].src === 'c');
@@ -79,10 +76,7 @@ function PlayerPage({ id }) {
   const types = comp ? [[false, 'Batting', 'bat'], [true, 'Bowling', 'bowl']].filter(([, , k]) => last[comp.id][k]) : [];
   const wanted = type == null ? bowler : type;
   const bowl = types.some(([v]) => v === wanted) ? wanted : types.length > 0 && types[0][0];
-  const parts = [['bat', 'Batting', batting], ['bowl', 'Bowling', bowling], ['fld', 'Fielding', fielding]].filter(([, , l]) => l.length > 0);
   const follow = (comp ? bowl : bowler) ? 'bowl' : 'bat'; // the tables follow the Type filter until another tab is picked
-  const part = [detail, follow].find((k) => parts.some(([x]) => x === k)) || (parts.length ? parts[0][0] : null);
-  const on = (c) => (comp && c.id === comp.id ? { className: 'row-on' } : {});
   // Matches follow the filters too: the newest ten in the chosen tournament.
   const matchRows = comp ? last[comp.id].m : p.recent || [];
 
@@ -99,131 +93,8 @@ function PlayerPage({ id }) {
         </>
       )}
 
-      {careerComps.length > 0 && (
-        <section className="player-section" aria-labelledby="p-career">
-          <h2 id="p-career">International career</h2>
-          <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th className="text stick" scope="col">Format</th>
-                  <th className="num" scope="col" title="Matches">M</th><th className="num" scope="col">Runs</th>
-                  <th className="num" scope="col" title="Batting average">Avg</th><th className="num" scope="col">100</th>
-                  <th className="num" scope="col">50</th><th className="num" scope="col" title="Highest score">HS</th>
-                  <th className="num" scope="col">Wkts</th><th className="num" scope="col" title="Bowling average">Bowl avg</th>
-                  <th className="num" scope="col" title="Economy">Econ</th><th className="num" scope="col" title="Best bowling in an innings">BBI</th>
-                  <th className="num" scope="col" title="Catches/stumpings">Ct/St</th>
-                </tr>
-              </thead>
-              <tbody>
-                {careerComps.map((c) => {
-                  const r = career[c.id];
-                  return (
-                    <tr key={c.id} {...on(c)}>
-                      <td className="text stick"><Link to={`/stats/${c.id}/batting`}>{c.name}</Link></td>
-                      <td className="num">{r.m}</td><td className="num strong">{num(r.r)}</td><td className="num">{dec(r.avg)}</td>
-                      <td className="num">{r.c100}</td><td className="num">{r.c50}</td><td className="num">{r.hs == null ? '–' : `${r.hs}${r.hsNo ? '*' : ''}`}</td>
-                      <td className="num strong">{r.wk}</td><td className="num">{dec(r.bavg)}</td><td className="num">{dec(r.econ)}</td>
-                      <td className="num">{r.bbi || '–'}</td><td className="num">{r.ct}/{r.st}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-
-      {parts.length > 0 && (
-        <div className="detail-head">
-          <h2>By competition</h2>
-          <div className="seg" role="group" aria-label="Show">{parts.map(([k, l]) => <button key={k} type="button" className={k === part ? 'on' : ''} aria-pressed={k === part} onClick={() => setDetail(k)}>{l}</button>)}</div>
-        </div>
-      )}
-      {part === 'bat' && (
-        <section className="player-section" aria-label="Batting by competition">
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th className="text stick" scope="col">Competition</th>
-                  <th className="num" scope="col" title="Matches">M</th><th className="num" scope="col" title="Innings">Inn</th>
-                  <th className="num" scope="col" title="Not outs">NO</th><th className="num" scope="col">Runs</th>
-                  <th className="num" scope="col" title="Highest score">HS</th><th className="num" scope="col" title="Average">Avg</th>
-                  <th className="num" scope="col" title="Strike rate">SR</th><th className="num" scope="col">100</th>
-                  <th className="num" scope="col">50</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batting.map((c) => {
-                  const s = p.comps[c.id];
-                  const b = s.b;
-                  return (
-                    <tr key={c.id} {...on(c)}>
-                      <td className="text stick"><Link to={`/stats/${c.id}`}>{c.name}</Link></td>
-                      <td className="num">{s.m}</td><td className="num">{b.inn}</td><td className="num">{b.no}</td>
-                      <td className="num strong">{num(b.r)}</td><td className="num">{b.hs}{b.hsNo ? '*' : ''}</td>
-                      <td className="num">{dec(b.avg)}</td><td className="num">{dec(b.sr)}</td>
-                      <td className="num">{b.c100}</td><td className="num">{b.c50}</td><td className="num">{b.f4}</td><td className="num">{b.s6}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {part === 'bowl' && (
-        <section className="player-section" aria-label="Bowling by competition">
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th className="text stick" scope="col">Competition</th>
-                  <th className="num" scope="col" title="Innings">Inn</th><th className="num" scope="col">Overs</th>
-                  <th className="num" scope="col" title="Maidens">Mdns</th><th className="num" scope="col">Runs</th>
-                  <th className="num" scope="col">Wkts</th><th className="num" scope="col" title="Best bowling in an innings">BBI</th>
-                  <th className="num" scope="col" title="Average">Avg</th><th className="num" scope="col" title="Economy">Econ</th>
-                  <th className="num" scope="col" title="Strike rate">SR</th><th className="num" scope="col">5w</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bowling.map((c) => {
-                  const w = p.comps[c.id].w;
-                  return (
-                    <tr key={c.id} {...on(c)}>
-                      <td className="text stick"><Link to={`/stats/${c.id}/bowling`}>{c.name}</Link></td>
-                      <td className="num">{w.inn}</td><td className="num">{overs(w.balls, c.ballsOnly)}</td>
-                      <td className="num">{w.md}</td><td className="num">{num(w.r)}</td><td className="num strong">{w.wk}</td>
-                      <td className="num">{w.bbi || '–'}</td><td className="num">{dec(w.avg)}</td><td className="num">{dec(w.econ)}</td>
-                      <td className="num">{dec(w.sr, 1)}</td><td className="num">{w.w5}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {part === 'fld' && (
-        <section className="player-section" aria-label="Fielding by competition">
-          <div className="table-wrap">
-            <table className="data">
-              <thead><tr><th className="text" scope="col">Competition</th><th className="num" scope="col">Catches</th><th className="num" scope="col">Stumpings</th><th className="num" scope="col">Run outs</th></tr></thead>
-              <tbody>
-                {fielding.map((c) => {
-                  const f = p.comps[c.id].f;
-                  return <tr key={c.id} {...on(c)}><td className="text">{c.name}</td><td className="num">{f.ct}</td><td className="num">{f.st}</td><td className="num">{f.ro}</td></tr>;
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      <CareerTables p={p} competitions={meta.competitions} wanted={detail || follow} onPart={setDetail} on={comp && comp.id}
+        note={careerComps.length > 0 && <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>} />
 
       {matchRows.length > 0 && (
         <section className="player-section" aria-labelledby="p-recent">

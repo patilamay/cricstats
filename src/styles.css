@@ -960,3 +960,9 @@ table.data tr.row-on td, table.data tr.row-on td.stick { background: var(--teal-
   .cc-select { flex: 1; }
   .cc-select select { font-size: 1rem; }
 }
+.career-group + .career-group { margin-top: 1.4rem; }
+.career-group h3 { margin: 0 0 0.45rem; font-size: 1.05rem; }
+.career-group .section-note { margin: -0.2rem 0 0.7rem; }
+.career-group .career-dash { margin: 0.5rem 0 0; font-size: 0.85rem; }
+.name-short { display: none; }
+@media (max-width: 640px) { .name-long { display: none; } .name-short { display: inline; } }
