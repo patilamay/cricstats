@@ -23,18 +23,25 @@ const PARSER_VERSION = 7; // bump to force re-parsing of cached pages after pars
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), '[wiki]', ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function getJson(url, init = {}, tries = 6) {
+export async function getJson(url, init = {}, tries = 6, wait = 2000) {
   for (let attempt = 1; ; attempt++) {
     let res;
     try {
       res = await fetch(url, { ...init, headers: { 'User-Agent': UA, 'Api-User-Agent': UA, Accept: 'application/json', ...(init.headers || {}) } });
     } catch (err) {
       if (attempt >= tries) throw err;
-      await sleep(2000 * attempt);
+      await sleep(wait * attempt);
       continue;
     }
     if (res.ok) {
-      const json = await res.json();
+      let json;
+      try {
+        json = await res.json();
+      } catch (err) { // cut off part way: Wikidata can say OK, then stop in the middle of the list
+        if (attempt >= tries) throw err;
+        await sleep(wait * attempt);
+        continue;
+      }
       if (json && json.error && json.error.code === 'maxlag' && attempt < tries) {
         await sleep(5000 * attempt);
         continue;
