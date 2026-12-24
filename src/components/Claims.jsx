@@ -16,7 +16,7 @@ const ICONS = {
   target: 'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38zm0 6a13 13 0 1 1 0 26 13 13 0 0 1 0-26zm0 7a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',
   spark: 'M27 3L9 27h11l-3 18 20-26H25z',
 };
-const Icon = ({ c }) => (c.icon === 'medal' ? <Medal n={c.n} /> : <svg viewBox="0 0 48 48" className="claim-svg" aria-hidden="true"><path fillRule="evenodd" d={ICONS[c.icon]} /></svg>);
+export const Icon = ({ c }) => (c.icon === 'medal' ? <Medal n={c.n} /> : <svg viewBox="0 0 48 48" className="claim-svg" aria-hidden="true"><path fillRule="evenodd" d={ICONS[c.icon]} /></svg>);
 
 // What the player can claim in this competition, batting, bowling and fielding together. Nothing shows when there's nothing to say.
 export default function Claims(props) {

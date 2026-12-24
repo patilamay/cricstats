@@ -32,6 +32,7 @@ import { fetchHistory } from './history.js';
 import { mergeHistory } from './history-merge.js';
 import { ranks } from './ranks.js';
 import { idSplitter } from './shared-ids.js';
+import { FULL, byCountry, gems, inForm } from './spotlight.js';
 import { acrossFormats, feats } from './feats.js';
 import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
@@ -443,6 +444,16 @@ async function main() {
   }
   writeJson(path.join(tmpOut, 'players', 'index.json'), index);
   for (const [sh, data] of shards) writeJson(path.join(tmpOut, 'players', `${sh}.json`), data);
+
+  // The Players page before a search: who is in form, facts to guess, and players by country.
+  const known = new Map([...shards.values()].flatMap((x) => Object.entries(x)));
+  const countries = byCountry(known, comps);
+  for (const [key, x] of countries) writeJson(path.join(tmpOut, 'country', `${key}.json`), x.rows);
+  writeJson(path.join(tmpOut, 'spotlight.json'), {
+    form: recent[0] ? inForm(known, comps, recent[0].date) : null,
+    gems: gems(known, comps),
+    countries: [...countries].map(([key, x]) => [key, x.name, x.rows.length]).sort((p, q) => FULL.has(q[1]) - FULL.has(p[1]) || q[2] - p[2]), // Test nations first
+  });
 
   // Results page: every competition's results, one file per year.
   const resultIndex = writeResultYears(tmpOut, compMeta);
