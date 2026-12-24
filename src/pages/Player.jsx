@@ -5,7 +5,7 @@ import { playerShard, useData } from '../data.js';
 import { date, num } from '../format.js';
 import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
-import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart, TooFew } from '../components/CareerChart.jsx';
+import CareerChart, { ChartFilters, LastTen, NoCareerChart, TooFew } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
 import { firstChoice, playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
@@ -87,8 +87,8 @@ function PlayerPage({ id }) {
   const { log = {}, last = {}, few = [] } = form || {};
   const known = (c) => !!log[c.id] || few.includes(c.id);
   const recent = last[comp.id] || null;
-  // Matches follow the filters too: the newest ten in the chosen tournament.
-  const matchRows = recent ? recent.m : p.recent || [];
+  // Players without charts get their latest matches instead.
+  const matchRows = wantForm && !formError ? [] : p.recent || [];
 
   return (
     <div className="page player-page">
@@ -111,15 +111,15 @@ function PlayerPage({ id }) {
 
       {matchRows.length > 0 && (
         <section className="player-section" aria-labelledby="p-recent">
-          <h2 id="p-recent">{recent ? `Last ${matchRows.length} ${compWord(comp)} matches${known(comp) ? '' : ' we have'}` : 'Recent matches'}</h2>
+          <h2 id="p-recent">Recent matches</h2>
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th className="text" scope="col">Date</th>{!recent && <th className="text" scope="col">Competition</th>}<th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>
+              <thead><tr><th className="text" scope="col">Date</th><th className="text" scope="col">Competition</th><th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>
               <tbody>
                 {matchRows.map((r) => (
                   <tr key={r.mid}>
                     <td className="text nowrap">{date(r.d)}</td>
-                    {!recent && <td className="text">{compById[r.c] ? compById[r.c].name : r.c}</td>}
+                    <td className="text">{compById[r.c] ? compById[r.c].name : r.c}</td>
                     <td className="text">{r.vs}</td>
                     <td className="num">{r.bat ? `${r.bat}${r.bf != null ? ` (${r.bf})` : ''}` : 'Did not bat'}</td>
                     <td className="num">{r.bowl || '–'}</td>

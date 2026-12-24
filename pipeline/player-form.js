@@ -1,6 +1,6 @@
 // The innings behind the player page's charts, one file per player (form/<id>.json):
-//   last: { comp: { bat, bowl, m } }  the newest ten innings with bat and with ball, each with its story (x), and the newest ten
-//                                     matches; for competitions where the player has done enough to chart
+//   last: { comp: { bat, bowl } }     the newest ten innings with bat and with ball, each with its story (x); only for
+//                                     competitions where the player has done enough to chart
 //   log:  { comp: [innings] }         every innings, oldest first; only where every match of the career is known
 //   few:  [comp]                      known in full too, but under ten innings, so `last` already shows them all
 // An innings is { d, vs, mid, bat: [runs, balls, not out], bowl: [wickets, runs, balls] }. x is described at `story`.
@@ -83,12 +83,6 @@ export class PlayerForm {
       if (bat.length >= ENOUGH.inns && total(bat, 'bat') >= ENOUGH.runs) last.bat = bat.slice(-LAST);
       if (bowl.length >= ENOUGH.inns && total(bowl, 'bowl') >= ENOUGH.wkts) last.bowl = bowl.slice(-LAST);
       if (!last.bat && !last.bowl) continue;
-      last.m = matches.slice(-LAST).reverse().map((e) => ({
-        d: e.d, mid: e.mid, vs: e.vs,
-        bat: e.bat.length ? e.bat.map(([v]) => `${v[0]}${v[2] ? '*' : ''}`).join(' & ') : undefined,
-        bf: e.bat.length ? e.bat.reduce((s, [v]) => s + v[1], 0) : undefined,
-        bowl: e.bowl.length ? e.bowl.map(([v]) => `${v[0]}/${v[1]}`).join(' & ') : undefined,
-      }));
       out.last[c] = last;
       if (!sure(c)) continue;
       const log = matches.flatMap((e) => Array.from({ length: Math.max(e.bat.length, e.bowl.length) }, (_, k) => ({
