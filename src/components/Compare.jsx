@@ -12,7 +12,7 @@ const ROWS = {
 };
 
 // Two players side by side in the competition the filters are on. other: the second player's id, or null while choosing.
-export default function Compare({ id, p, other, comp, onChoose, onClose }) {
+export default function Compare({ id, p, other, comp, onChoose, onClose, filters }) {
   const { data, error } = useData(other ? `players/${playerShard(other)}.json` : null);
   const q = data && data[other];
   const name = (x) => x.fn || x.n;
@@ -21,6 +21,7 @@ export default function Compare({ id, p, other, comp, onChoose, onClose }) {
   return (
     <section className="cc-card compare" aria-labelledby="p-compare">
       <div className="cc-head"><h2 id="p-compare">{q ? `${comp.name} compared` : 'Compare players'}</h2><button type="button" className="compare-x" onClick={onClose}>Close</button></div>
+      {both && filters}
       {both && (
         <table className="compare-table">
           <thead><tr><th scope="col">{name(p)}</th><td /><th scope="col"><Link to={`/player/${other}`}>{name(q)}</Link></th></tr></thead>
@@ -41,7 +42,7 @@ export default function Compare({ id, p, other, comp, onChoose, onClose }) {
           })}
         </table>
       )}
-      {both && none.length > 0 && <p className="muted">{none.map(name).join(' and ')} {none.length > 1 ? 'have' : 'has'} no {comp.name} figures. Pick another format above.</p>}
+      {both && none.length > 0 && <p className="muted">{none.map(name).join(' and ')} {none.length > 1 ? 'have' : 'has'} no {comp.name} figures. Pick another above.</p>}
       {other && !q && <p className="muted">{error || data ? 'That player could not be loaded.' : 'Loading player…'}</p>}
       <div className="compare-pick"><PlayerSearch onChoose={(x) => x !== id && onChoose(x)} placeholder={q ? 'Compare with someone else' : 'Type a player’s name'} label="Player to compare with" autoFocus={!other} /></div>
     </section>

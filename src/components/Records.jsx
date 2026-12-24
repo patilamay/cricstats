@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { date, dec, num } from '../format.js';
 import { playerRecords } from '../records.js';
@@ -5,11 +6,13 @@ import { compWord } from './CareerChart.jsx';
 import { Team } from './Bits.jsx';
 
 const WHAT = { bat: [['r', 'runs'], ['c100', 'hundreds'], ['c50', 'fifties'], ['ct', 'catches']], bowl: [['wk', 'wickets'], ['w5', 'five-wicket hauls'], ['ct', 'catches']] };
+const FEW = 5;
 const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
 const fig = (x, bowl) => (bowl ? `${x.v}/${x.runs}` : `${x.v}${x.no ? '*' : ''}`);
 
 // log: every innings, or undefined when some may be missing (then only the all-time places show). rank: see pipeline/ranks.js.
 export default function Records({ comp, bowl, log, rank = {} }) {
+  const [all, setAll] = useState(false);
   const word = compWord(comp);
   const r = log && playerRecords(log, bowl);
   const places = WHAT[bowl ? 'bowl' : 'bat'].filter(([k]) => rank[k]);
@@ -38,9 +41,10 @@ export default function Records({ comp, bowl, log, rank = {} }) {
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th className="text stick" scope="col">Opponent</th><th className="num" scope="col" title="Innings">Inn</th><th className="num" scope="col">{bowl ? 'Wkts' : 'Runs'}</th><th className="num" scope="col" title={bowl ? 'Best figures' : 'Highest score'}>{bowl ? 'Best' : 'HS'}</th><th className="num" scope="col" title="Average">Avg</th><th className="num" scope="col" title={bowl ? 'Economy' : 'Strike rate'}>{bowl ? 'Econ' : 'SR'}</th><th className="num" scope="col">{bowl ? '5w' : '100'}</th>{!bowl && <th className="num" scope="col">50</th>}</tr></thead>
-              <tbody>{r.teams.map((t) => <tr key={t.name}><td className="text stick"><Team name={t.name} /></td><td className="num">{t.inn}</td><td className="num strong">{num(t.v)}</td><td className="num">{fig(t.top, bowl)}</td><td className="num">{dec(t.avg)}</td><td className="num">{dec(t.rate)}</td><td className="num">{t.big}</td>{!bowl && <td className="num">{t.fifties}</td>}</tr>)}</tbody>
+              <tbody>{(all ? r.teams : r.teams.slice(0, FEW)).map((t) => <tr key={t.name}><td className="text stick"><Team name={t.name} /></td><td className="num">{t.inn}</td><td className="num strong">{num(t.v)}</td><td className="num">{fig(t.top, bowl)}</td><td className="num">{dec(t.avg)}</td><td className="num">{dec(t.rate)}</td><td className="num">{t.big}</td>{!bowl && <td className="num">{t.fifties}</td>}</tr>)}</tbody>
             </table>
           </div>
+          {r.teams.length > FEW && <button type="button" className="rec-all" aria-expanded={all} onClick={() => setAll(!all)}>{all ? `Show top ${FEW}` : `Show all ${r.teams.length} teams`}</button>}
         </>
       )}
       {!r && <p className="section-note">Records by year and opponent need every innings, and we may be missing some.</p>}

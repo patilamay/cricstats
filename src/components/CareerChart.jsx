@@ -23,9 +23,12 @@ function Badge({ name }) {
 
 const score = (x) => (x.bowl ? `${x.v}/${x.runs}` : `${x.v}${x.no ? '*' : ''}`);
 
-// One set of choices for both charts below it: whose cricket (internationals or a league), then the format, then batting or bowling.
+// Batting or bowling, for the whole page.
+export const TypeFilter = ({ bowl, onBowl, types }) => (types.length > 1 ? <div className="cc-filters"><div><span>Type</span><Seg label="Type" value={bowl} onChange={onBowl} options={types} /></div></div> : null);
+
+// Which competition the records and charts below are for: internationals or a league, then the format.
 // Leagues are a menu, not buttons, because a well-travelled player can have eight or more.
-export function ChartFilters({ comps, comp, onComp, bowl, onBowl, types }) {
+export function ChartFilters({ comps, comp, onComp }) {
   const intl = comps.filter((c) => c.group !== 'Leagues');
   const leagues = comps.filter((c) => c.group === 'Leagues');
   const isIntl = comp.group !== 'Leagues';
@@ -43,7 +46,6 @@ export function ChartFilters({ comps, comp, onComp, bowl, onBowl, types }) {
         </label>
       )}
       {isIntl && <div><span>Format</span><Seg label="Format" value={comp.id} onChange={onComp} options={intl.map((c) => [c.id, c.short])} always /></div>}
-      {types.length > 1 && <div><span>Type</span><Seg label="Type" value={bowl} onChange={onBowl} options={types} /></div>}
     </div>
   );
 }

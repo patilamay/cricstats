@@ -5,7 +5,7 @@ import { playerShard, useData } from '../data.js';
 import { date, num } from '../format.js';
 import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
-import CareerChart, { ChartFilters, LastTen, NoCareerChart, TooFew } from '../components/CareerChart.jsx';
+import CareerChart, { ChartFilters, LastTen, NoCareerChart, TooFew, TypeFilter } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
 import { firstChoice, playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
@@ -74,7 +74,7 @@ function PlayerPage({ id }) {
   const allBalls = careerComps.every((c) => career[c.id].src === 'c');
 
   const bowler = totalWkts * 20 > totalRuns;
-  // The filters at the top drive everything below: one competition at a time, batting or bowling.
+  // Type drives the whole page; the competition filters drive what is below them.
   const types = [[false, 'Batting', 'bat'], [true, 'Bowling', 'bowl']].filter(([, , k]) => careerTables(p, meta.competitions, k).length);
   const wanted = type == null ? bowler : type;
   const bowl = types.some(([v]) => v === wanted) ? wanted : types.length > 0 && types[0][0];
@@ -90,22 +90,25 @@ function PlayerPage({ id }) {
   // Players without charts get their latest matches instead.
   const matchRows = wantForm && !formError ? [] : p.recent || [];
 
+  const filters = <ChartFilters comps={choices} comp={comp} onComp={setPicked} />;
+
   return (
     <div className="page player-page">
       <Head p={p} teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} onCompare={vs || comparing ? null : () => setComparing(true)} />
 
-      <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={setType} types={types} />
-      {(comparing || vs) && <Compare id={id} p={p} other={vs} comp={comp} onChoose={compareWith} onClose={() => { setComparing(false); compareWith(null); }} />}
+      {(comparing || vs) && <Compare id={id} p={p} other={vs} comp={comp} onChoose={compareWith} onClose={() => { setComparing(false); compareWith(null); }} filters={filters} />}
+      <TypeFilter bowl={bowl} onBowl={setType} types={types} />
 
-      <CareerTables p={p} competitions={meta.competitions} part={kind} on={comp.id}
+      <CareerTables p={p} competitions={meta.competitions} part={kind}
         note={careerComps.length > 0 && <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>} />
 
+      {filters}
       {wantForm && !form && !formError ? <p className="loading cc-card cc-wait">Loading records and charts…</p> : (
         <>
-          <Records comp={comp} bowl={bowl} log={log[comp.id]} rank={(p.rank || {})[comp.id]} />
           {recent && recent[kind] && <LastTen entries={recent[kind]} comp={comp} bowl={bowl} whole={known(comp)} />}
-          {recent && recent[kind] && (log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />)}
           {form && !(recent && recent[kind]) && <TooFew comp={comp} bowl={bowl} />}
+          <Records comp={comp} bowl={bowl} log={log[comp.id]} rank={(p.rank || {})[comp.id]} />
+          {recent && recent[kind] && (log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />)}
         </>
       )}
 

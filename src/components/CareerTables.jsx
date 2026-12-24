@@ -13,8 +13,8 @@ export function cell(k, v, comp) {
   return typeof v[k] === 'number' ? num(v[k]) : v[k];
 }
 
-// part: 'bat' or 'bowl'. note: where the international figures come from. on: id of the competition the filters are on.
-export default function CareerTables({ p, competitions, part, on, note }) {
+// part: 'bat' or 'bowl'. note: where the international figures come from.
+export default function CareerTables({ p, competitions, part, note }) {
   const tables = careerTables(p, competitions, part);
   if (!tables.length) return null;
   const strong = part === 'bat' ? 'r' : 'wk';
@@ -30,7 +30,7 @@ export default function CareerTables({ p, competitions, part, on, note }) {
               <thead><tr><th className="text stick" scope="col">{t.title === 'International' ? 'Format' : 'League'}</th>{t.cols.map(([k, label, title]) => <th key={k} className="num" scope="col" title={title}>{label}</th>)}</tr></thead>
               <tbody>
                 {t.rows.map(({ comp, v }) => (
-                  <tr key={comp.id} className={comp.id === on ? 'row-on' : undefined}>
+                  <tr key={comp.id}>
                     <td className="text stick"><Link to={`/stats/${comp.id}/${TAB[part]}`}><span className="name-long">{comp.name}</span><span className="name-short">{comp.short}</span></Link></td>
                     {t.cols.map(([k]) => <td key={k} className={k === strong ? 'num strong' : 'num'}>{cell(k, v, comp)}</td>)}
                   </tr>
