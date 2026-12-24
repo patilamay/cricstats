@@ -25,7 +25,7 @@ const EXTRA_IDEAS = [
   "Most runs in women's ODIs",
 ];
 const IDEAS = [
-  ...EXAMPLES.filter((e) => !/Lord|T20I runs in/i.test(e.q)).map((e) => ({ q: e.q, ex: e })),
+  ...EXAMPLES.filter((e) => !/Lord|T20I runs in|Lowest team/i.test(e.q)).map((e) => ({ q: e.q, ex: e })),
   ...EXTRA_IDEAS.map((q) => ({ q })),
 ];
 const MAJOR = new Set(['Afghanistan', 'Australia', 'Bangladesh', 'England', 'India', 'Ireland', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Zimbabwe']);
@@ -382,21 +382,25 @@ export default function Ask() {
       {sidebar}
       {panelOpen && <button type="button" className="ask-scrim" aria-label="Close conversations" onClick={() => setPanelOpen(false)} />}
       <div className="ask-main">
-        <div className="ask-head">
-          {started ? <h1>Ask CricStats</h1> : <span className="ask-eyebrow">Ask CricStats</span>}
+        {(started || sidebar) && <div className="ask-head">
+          {started ? <h1>Ask CricStats</h1> : <span />}
           <div className="ask-head-tools">
             {sidebar && <button type="button" className="ask-new ask-side-toggle" onClick={() => setPanelOpen(true)}>Your conversations</button>}
             {started && <button type="button" className="ask-new" onClick={restart} disabled={!!stage}>New conversation</button>}
           </div>
-        </div>
-        {!started && <h1 className="ask-title">What do you want to know?</h1>}
+        </div>}
 
         {accounts && ready && !signedIn && wantsSaved && !started && (
           <p className="notice">This is a saved conversation. <button type="button" className="linkish" onClick={signInAndKeep}>Sign in with Google</button> to open it.</p>
         )}
         {notFound && <p className="notice">That conversation wasn't found. It may have been deleted.</p>}
 
-        {!started && form}
+        {!started && (
+          <div className="stats-band home-band ask-band">
+            <h1>What do you want to know?</h1>
+            {form}
+          </div>
+        )}
         {!enabled && <p className="ask-off">Typed questions aren't switched on yet. The example questions below work now.</p>}
 
         {!started && (
