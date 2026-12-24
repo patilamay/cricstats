@@ -107,6 +107,7 @@ export function seriesSeo(s) {
 }
 
 const STATS_TABS = [
+  ['overview', 'Leaders'],
   ['batting', 'Batting'],
   ['bowling', 'Bowling'],
   ['fielding', 'Fielding'],
@@ -127,6 +128,7 @@ const SHORT_SEASONS = {
 export const completeSeasons = (comp, seasons) => seasons.filter((s) => !SHORT_SEASONS[comp.id]?.includes(s.key));
 export const statsTabs = (comp) => STATS_TABS.filter(([t]) => t !== 'seasons' || isComplete(comp));
 const STATS_TEXT = {
+  overview: ['stats and records', 'who leads for runs, wickets, averages, hundreds and catches, with team records'],
   batting: ['batting stats: most runs, averages and centuries', 'most runs, best averages, centuries and highest scores'],
   bowling: ['bowling stats: most wickets and averages', 'most wickets, best averages, economy rates and best figures'],
   fielding: ['fielding stats: most catches and stumpings', 'most catches and stumpings'],
@@ -135,11 +137,10 @@ const STATS_TEXT = {
   seasons: ['stats by season', 'leading run-scorers and wicket-takers for every season'],
   results: ['results and scorecards', 'every result, with scorecards'],
 };
-// /stats/x shows the same table as /stats/x/batting, so both point at the shorter address.
 export function statsSeo(comp, tab) {
   const [title, text] = STATS_TEXT[tab];
   return {
-    path: `/stats/${comp.id}${tab === 'batting' ? '' : `/${tab}`}`,
+    path: `/stats/${comp.id}${tab === 'overview' ? '' : `/${tab}`}`,
     title: full(`${comp.name} ${title}`),
     description: `${cap(comp.name)}: ${text}. Updated daily.`,
   };

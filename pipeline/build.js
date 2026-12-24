@@ -24,6 +24,7 @@ import { prepare } from './cricsheet.js';
 import { parseMatch } from './parse.js';
 import { CompetitionAggregator } from './aggregate.js';
 import { buildLeaders } from './leaders.js';
+import { overview } from './overview.js';
 import { writeResultYears } from './results-index.js';
 import { commonsPath, fetchWikiCareers, parseRegister, photoCredits } from './wiki.js';
 import { WIKI_FORMAT, asWomen, combine } from './careers.js';
@@ -466,6 +467,12 @@ async function main() {
       const ph = r.id && people.get(r.id) && people.get(r.id).photo;
       if (ph) r.ph = ph.f;
     }
+  }
+  // The front page of each competition's stats.
+  for (const c of compMeta) {
+    const read = (n) => readJson(path.join(tmpOut, 'comp', c.id, `${n}.json`));
+    const rows = c.alltime ? readJson(path.join(tmpOut, 'alltime', `${c.id}.json`)) : read('stats');
+    writeJson(path.join(tmpOut, 'comp', c.id, 'overview.json'), overview(c, { rows, teams: read('teams'), records: read('records'), people }));
   }
   writeJson(path.join(tmpOut, 'leaders.json'), leaders);
   writeJson(path.join(tmpOut, 'meta.json'), {

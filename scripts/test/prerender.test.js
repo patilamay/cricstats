@@ -56,7 +56,8 @@ test('titles and descriptions say what the page is about', () => {
   const m = matchSeo(MATCH, COMPS[0]);
   assert.equal(m.title, "India v England scorecard, Men's Tests, 1 Jan 2026 | CricStats");
   assert.match(m.description, /^India won by 1 run\. India 300 \(90 ov\), England 299\/9d\./);
-  assert.equal(statsSeo(COMPS[1], 'batting').path, '/stats/ipl');
+  assert.equal(statsSeo(COMPS[1], 'batting').path, '/stats/ipl/batting');
+  assert.equal(statsSeo(COMPS[1], 'overview').path, '/stats/ipl');
 });
 
 test('each page gets its own escaped tags, summary and canonical address', (t) => {
@@ -70,8 +71,8 @@ test('each page gets its own escaped tags, summary and canonical address', (t) =
   assert.match(read('match/9.html'), /href="\/cricstats\/player\/aa1"/);
   assert.match(read('match/9.html'), /href="\/cricstats\/series\/tour-2026"/);
   assert.match(read('series/tour-2026.html'), /href="\/cricstats\/match\/9"/);
-  assert.match(read('stats/test-m.html'), /Ann<\/a>: 5,000 runs/);
-  assert.match(read('stats/test-m/batting.html'), /canonical" href="https:\/\/example\.test\/cricstats\/stats\/test-m"/);
+  assert.match(read('stats/test-m/batting.html'), /Ann<\/a>: 5,000 runs/);
+  assert.match(read('stats/test-m.html'), /canonical" href="https:\/\/example\.test\/cricstats\/stats\/test-m"/);
 });
 
 test('sitemaps list every page once, with the date it last changed', (t) => {
@@ -79,7 +80,6 @@ test('sitemaps list every page once, with the date it last changed', (t) => {
   assert.match(read('sitemap.xml'), /<loc>https:\/\/example\.test\/cricstats\/sitemap-players\.xml<\/loc>/);
   assert.match(read('sitemap-players.xml'), /<loc>https:\/\/example\.test\/cricstats\/player\/aa1<\/loc><lastmod>2026-01-01<\/lastmod>/);
   assert.match(read('sitemap-matches.xml'), /match\/9<\/loc><lastmod>2026-01-05</);
-  assert.doesNotMatch(read('sitemap-pages.xml'), /\/batting</);
   assert.match(read('robots.txt'), /^Sitemap: https:\/\/example\.test\/cricstats\/sitemap\.xml$/m);
 });
 

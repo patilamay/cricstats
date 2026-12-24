@@ -103,12 +103,13 @@ export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log 
         const [value, unit] = LEADERS[tab];
         const top = rows.map((r) => [r, value(r) || 0]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 50);
         main = list(top.map(([r, v]) => `${link(`/player/${r.id}`, r.n)}: ${num(v)} ${unit}`));
+      } else if (tab === 'overview') {
+        const o = tryRead(`comp/${c.id}/overview.json`);
+        main = list(((o && o.boards) || []).flatMap((b) => b.rows.map((r) => `${b.title}: ${link(`/player/${r.id}`, r.n)}, ${typeof r.v === 'number' ? num(r.v) : esc(r.v)}`)));
       } else if (tab === 'results') {
         main = list((tryRead(`comp/${c.id}/results.json`) || []).slice(0, 50).map(matchLink));
       }
       page('pages', seo, view(c.name, p(seo.description), main, nav), c.to);
-      // The app also links to /stats/x/batting; its canonical tag points back to /stats/x.
-      if (tab === 'batting') write(`stats/${c.id}/batting.html`, seo, view(c.name, p(seo.description), main, nav));
     }
   }
 

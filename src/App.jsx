@@ -63,6 +63,7 @@ export default function App() {
         ) : (
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/stats" element={<Stats />} />
             <Route path="/stats/:comp" element={<Stats />} />
             <Route path="/stats/:comp/:tab" element={<Stats />} />
             <Route path="/players" element={<Players />} />
