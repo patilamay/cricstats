@@ -101,6 +101,12 @@ test('women, keepers, padding templates, refs and nested templates', () => {
   assert.equal(p.asof, '2023-10-02');
 });
 
+test('plain column names on a woman’s page are women’s formats', () => {
+  const box = (female) => `{{Infobox cricketer | name = A | ${female} | column1 = Test | matches1 = 4 | runs1 = 12 | column2 = ODI | matches2 = 102 | runs2 = 110 }}`;
+  assert.deepEqual(Object.keys(parseInfobox(box('female = true')).formats), ['Test-w', 'ODI-w']);
+  assert.deepEqual(Object.keys(parseInfobox(box('female = ')).formats), ['Test-m', 'ODI-m']);
+});
+
 test('no infobox or no international columns returns null', () => {
   assert.equal(parseInfobox('Just text'), null);
   assert.equal(parseInfobox('{{Infobox cricketer | column1 = FC | matches1 = 10 }}'), null);

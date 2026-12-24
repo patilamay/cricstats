@@ -170,6 +170,8 @@ export function parseInfobox(wikitext) {
   // Field names vary: "bat avg1", "bat_avg1"; "100s/50s1", "100s_50s1"; "fivefor1", "five_for1".
   // Compare them without spaces, underscores and slashes.
   const fields = Object.fromEntries(Object.entries(p).map(([k, v]) => [fieldName(k), v]));
+  // Many women's pages label their columns plain "Test" or "ODI", and only this field says whose they are.
+  const female = /^(y|yes|true|1)$/i.test(clean(p.female) || '');
   const formats = {};
   const rejected = [];
   for (let i = 1; i <= 6; i++) {
@@ -207,7 +209,7 @@ export function parseInfobox(wikitext) {
     }
     const problem = implausible(col.format, rec);
     if (problem) { rejected.push(`${col.format}${col.women ? ' (women)' : ''}: ${problem}`); continue; }
-    formats[`${col.format}-${col.women ? 'w' : 'm'}`] = rec;
+    formats[`${col.format}-${col.women || female ? 'w' : 'm'}`] = rec;
   }
   if (!Object.keys(formats).length) return rejected.length ? { rejected } : null;
   return {

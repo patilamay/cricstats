@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { combine } from '../careers.js';
+import { combine, asWomen } from '../careers.js';
 
 const wikiCol = (o) => ({
   m: 10, r: 500, avg: 50, c100: 1, c50: 3, hs: 120, hsNo: false, balls: 600, wk: 10, bavg: 30,
@@ -66,3 +66,7 @@ test('unknown runs conceded (balls bowled, no wickets) leaves bowling average an
 });
 
 function round2(x) { return Math.round(x * 100) / 100; }
+
+test('a woman’s plain columns move to the women’s formats, never over a labelled one', () => {
+  assert.deepEqual(asWomen({ 'Test-m': 1, 'ODI-m': 2, 'ODI-w': 3 }), { 'ODI-w': 3, 'Test-w': 1 });
+});

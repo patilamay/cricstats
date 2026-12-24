@@ -12,6 +12,8 @@ import { Teams } from '../components/Bits.jsx';
 import { careerTables } from '../careerRows.js';
 import CareerTables from '../components/CareerTables.jsx';
 import Compare from '../components/Compare.jsx';
+import Claims from '../components/Claims.jsx';
+import { careerFigures } from '../claims.js';
 import Records from '../components/Records.jsx';
 import Shirt from '../components/Shirt.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
@@ -103,12 +105,13 @@ function PlayerPage({ id }) {
       <CareerTables p={p} competitions={meta.competitions} part={kind}
         note={careerComps.length > 0 && <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>} />
 
-      {(wantForm || p.rank) && filters}
+      {(wantForm || p.rank || p.feats) && filters}
       {wantForm && !form && !formError ? <p className="loading cc-card cc-wait">Loading records and charts…</p> : (
         <>
           {recent && recent[kind] && <LastTen entries={recent[kind]} comp={comp} bowl={bowl} whole={known(comp)} />}
           {form && !(recent && recent[kind]) && <TooFew comp={comp} bowl={bowl} />}
-          <Records id={id} comp={comp} bowl={bowl} log={log[comp.id]} rank={(p.rank || {})[comp.id]} />
+          <Claims id={id} comp={comp} v={careerFigures(p, comp.id)} rank={(p.rank || {})[comp.id]} feats={[...((p.feats || {})[comp.id] || []), ...((comp.group !== 'Leagues' && (p.feats || {}).intl) || [])]} log={log[comp.id]} />
+          <Records comp={comp} bowl={bowl} log={log[comp.id]} />
           {recent && recent[kind] && (log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />)}
         </>
       )}

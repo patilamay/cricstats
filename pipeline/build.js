@@ -26,11 +26,12 @@ import { CompetitionAggregator } from './aggregate.js';
 import { buildLeaders } from './leaders.js';
 import { writeResultYears } from './results-index.js';
 import { commonsPath, fetchWikiCareers, parseRegister, photoCredits } from './wiki.js';
-import { WIKI_FORMAT, combine } from './careers.js';
+import { WIKI_FORMAT, asWomen, combine } from './careers.js';
 import { Exporter } from './export.js';
 import { fetchHistory } from './history.js';
 import { mergeHistory } from './history-merge.js';
 import { ranks } from './ranks.js';
+import { acrossFormats, feats } from './feats.js';
 import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,9 +115,12 @@ async function loadWikiSources() {
   return { register, wiki };
 }
 
-function addRanks(people, compId, table) {
+function addRanks(people, compId, table, international) {
+  for (const [id, f] of feats(table, { international })) { const p = people.get(id); p.feats = { ...p.feats, [compId]: f }; }
   for (const [id, r] of ranks(table)) { const p = people.get(id); p.rank = { ...p.rank, [compId]: r }; }
 }
+
+const WOMENS = new Set(COMPETITIONS.filter((c) => c.gender === 'female').map((c) => c.id));
 
 async function addWikipediaCareers({ confirmed, compData, people, leaders, compMeta, tmpOut }) {
   const { register, wiki } = await loadWikiSources();
@@ -127,7 +131,10 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
   for (const [cid, w] of wiki) {
     const csId = register.get(cid);
     const id = csId && people.has(csId) ? csId : `w${cid}`;
-    if (!byPlayer.has(id)) byPlayer.set(id, w);
+    if (byPlayer.has(id)) continue;
+    const played = Object.keys((people.get(id) || { comps: {} }).comps);
+    const women = w.formats && played.length > 0 && played.every((c) => WOMENS.has(c));
+    byPlayer.set(id, women ? { ...w, formats: asWomen(w.formats) } : w);
   }
 
   const stats = { matched: 0, wikiOnly: 0, byComp: {} };
@@ -163,7 +170,7 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
     }
     table.sort((a, b) => b.r - a.r);
     writeJson(path.join(tmpOut, 'alltime', `${compId}.json`), table);
-    addRanks(people, compId, table);
+    addRanks(people, compId, table, true);
     stats.byComp[compId] = { players: table.length, ...src };
 
     // Home page: all-time runs and wickets leaders replace the ball-by-ball-era ones.
@@ -175,6 +182,11 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
     leaders[compId] = [...allTime, ...(leaders[compId] || []).filter((b) => b.key !== 'runs' && b.key !== 'wickets')];
     const cm = compMeta.find((c) => c.id === comp.id);
     if (cm) cm.alltime = true;
+  }
+  for (const g of ['m', 'w']) {
+    const ids = ['test', 'odi', 't20i'].map((f) => `${f}-${g}`);
+    const careers = [...people].filter(([, p]) => p.career && ids.some((c) => p.career[c])).map(([id, p]) => ({ id, formats: ids.map((c) => p.career[c] || null) }));
+    for (const [id, f] of acrossFormats(careers)) { const p = people.get(id); p.feats = { ...p.feats, intl: f }; }
   }
   // Photos: Wikimedia Commons images with their credits (a player without a known licence gets none).
   const withImg = [...byPlayer].filter(([id, w]) => w.img && people.has(id));
