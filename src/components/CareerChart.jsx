@@ -12,7 +12,7 @@ const level = (v, bowl) => (bowl ? (v >= 5 ? 'top' : v >= 3 ? 'mid' : 'low') : v
 const KEYS = { false: [['top', 'Hundred'], ['mid', 'Fifty'], ['low', 'Under 50']], true: [['top', '5 or more wickets'], ['mid', '3 or 4'], ['low', '2 or fewer']] };
 
 const Key = ({ bowl, form }) => <ul className={`cc-key${form ? ' is-faded' : ''}`} aria-hidden="true">{form && <li><i className="cc-key-form" />{bowl ? 'Wickets per innings' : 'Average'}, last {SPAN} innings</li>}{KEYS[bowl].map(([k, l]) => <li key={k}><i className={`cc-${k}`} />{l}</li>)}</ul>;
-const Seg = ({ label, value, options, onChange, always }) => (options.length < 2 && !always ? null
+export const Seg = ({ label, value, options, onChange, always }) => (options.length < 2 && !always ? null
   : <div className="seg" role="group" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" className={v === value ? 'on' : ''} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}</div>);
 
 // A league side's short name on its colour, the way a flag stands for a country.
