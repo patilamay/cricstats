@@ -17,21 +17,26 @@ export default function Player() {
   return <PlayerPage key={id} id={id} />;
 }
 
-// The teams, then the totals. The full list opens under the totals, so the numbers stay put.
-function TeamsAndTotals({ teams, totals }) {
+// Photo, name, teams and totals. The full team list opens in a row of its own below them, so the photo and numbers never move or resize.
+function Head({ p, teams, totals }) {
   const [open, setOpen] = useState(false);
   return (
-    <>
-      <p className="kit-teams"><Teams list={teams.shown} />{teams.more > 0 && <> <button type="button" className="kit-more" aria-expanded={open} aria-controls="kit-all" onClick={() => setOpen(!open)}>{open ? 'Less' : `+${teams.more} more`}<span className="visually-hidden"> teams</span></button></>}</p>
-      <dl className="kit-totals">
-        {totals.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
-      </dl>
+    <header className="kit-head">
+      <div className="kit-photo"><Avatar photo={p.photo && p.photo.f} name={p.fn || p.n} size="lg" /></div>
+      <div className="kit-trim" aria-hidden="true">{teamColours(teams.all[0]).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
+      <div className="kit-body">
+        <h1>{p.fn || p.n}</h1>
+        <p className="kit-teams"><Teams list={teams.shown} />{teams.more > 0 && <> <button type="button" className="kit-more" aria-expanded={open} aria-controls="kit-all" onClick={() => setOpen(!open)}>{open ? 'Less' : `+${teams.more} more`}<span className="visually-hidden"> teams</span></button></>}</p>
+        <dl className="kit-totals">
+          {totals.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
+        </dl>
+      </div>
       {teams.more > 0 && (
         <dl className="kit-all" id="kit-all" hidden={!open}>
           {teams.groups.map((g) => <div key={g.name}><dt>{g.name}</dt><dd><Teams list={g.teams} /></dd></div>)}
         </dl>
       )}
-    </>
+    </header>
   );
 }
 
@@ -81,14 +86,7 @@ function PlayerPage({ id }) {
 
   return (
     <div className="page player-page">
-      <header className="kit-head">
-        <div className="kit-photo"><Avatar photo={p.photo && p.photo.f} name={p.fn || p.n} size="lg" /></div>
-        <div className="kit-trim" aria-hidden="true">{teamColours(teams.all[0]).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
-        <div className="kit-body">
-          <h1>{p.fn || p.n}</h1>
-          <TeamsAndTotals teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} />
-        </div>
-      </header>
+      <Head p={p} teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} />
 
       {comp && (
         <>
