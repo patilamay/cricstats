@@ -17,15 +17,20 @@ export default function Player() {
   return <PlayerPage key={id} id={id} />;
 }
 
-function TeamList({ teams }) {
+// The teams, then the totals. The full list opens under the totals, so the numbers stay put.
+function TeamsAndTotals({ teams, totals }) {
   const [open, setOpen] = useState(false);
-  if (!teams.more) return <p className="kit-teams"><Teams list={teams.all} /></p>;
   return (
     <>
-      <p className="kit-teams"><Teams list={teams.shown} /> <button type="button" className="kit-more" aria-expanded={open} aria-controls="kit-all" onClick={() => setOpen(!open)}>{open ? 'Less' : `+${teams.more} more`}<span className="visually-hidden"> teams</span></button></p>
-      <dl className="kit-all" id="kit-all" hidden={!open}>
-        {teams.groups.map((g) => <div key={g.name}><dt>{g.name}</dt><dd><Teams list={g.teams} /></dd></div>)}
+      <p className="kit-teams"><Teams list={teams.shown} />{teams.more > 0 && <> <button type="button" className="kit-more" aria-expanded={open} aria-controls="kit-all" onClick={() => setOpen(!open)}>{open ? 'Less' : `+${teams.more} more`}<span className="visually-hidden"> teams</span></button></>}</p>
+      <dl className="kit-totals">
+        {totals.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
       </dl>
+      {teams.more > 0 && (
+        <dl className="kit-all" id="kit-all" hidden={!open}>
+          {teams.groups.map((g) => <div key={g.name}><dt>{g.name}</dt><dd><Teams list={g.teams} /></dd></div>)}
+        </dl>
+      )}
     </>
   );
 }
@@ -81,10 +86,7 @@ function PlayerPage({ id }) {
         <div className="kit-trim" aria-hidden="true">{teamColours(teams.all[0]).map((c, i) => <span key={i} style={{ background: c }} />)}</div>
         <div className="kit-body">
           <h1>{p.fn || p.n}</h1>
-          <TeamList teams={teams} />
-          <dl className="kit-totals">
-            {[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
-          </dl>
+          <TeamsAndTotals teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} />
         </div>
       </header>
 
