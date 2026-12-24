@@ -251,6 +251,11 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
   );
 }
 
+// Shown when the filters are on something the player has done too little of to chart.
+export const TooFew = ({ comp, bowl }) => (
+  <section className="cc-card cc-none"><h2>No {compWord(comp)} {bowl ? 'bowling' : 'batting'} charts</h2><p className="muted">Charts need at least five innings and {bowl ? 'ten wickets' : '100 runs'}.</p></section>
+);
+
 // Shown in the chart's place when some innings are missing: a chart with holes would mislead.
 export const NoCareerChart = ({ comp }) => (
   <section className="cc-card cc-none"><h2>{compWord(comp)} career</h2><p className="muted">No chart for {comp.group === 'Leagues' ? `the ${comp.short}` : comp.short} yet, because we can’t be sure we have every innings.</p></section>

@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { playerShard, useData } from '../data.js';
 import { date, num } from '../format.js';
 import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
-import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
+import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart, TooFew } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
 import { firstChoice, playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
+import { careerTables } from '../careerRows.js';
 import CareerTables from '../components/CareerTables.jsx';
+import Compare from '../components/Compare.jsx';
+import Records from '../components/Records.jsx';
 import Shirt from '../components/Shirt.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
 
@@ -20,7 +23,7 @@ export default function Player() {
 }
 
 // Photo, name, teams and totals. The full team list opens in a row of its own below them, so the photo and numbers never move or resize.
-function Head({ p, teams, totals }) {
+function Head({ p, teams, totals, onCompare }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="kit-head">
@@ -32,6 +35,7 @@ function Head({ p, teams, totals }) {
         <dl className="kit-totals">
           {totals.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{num(v)}</dd></div>)}
         </dl>
+        {onCompare && <p className="kit-act"><button type="button" className="kit-more" onClick={onCompare}>Compare with another player</button></p>}
       </div>
       {teams.more > 0 && (
         <dl className="kit-all" id="kit-all" hidden={!open}>
@@ -43,9 +47,12 @@ function Head({ p, teams, totals }) {
 }
 
 function PlayerPage({ id }) {
-  const [detail, setDetail] = useState(null);
   const [picked, setPicked] = useState(null);
   const [type, setType] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const [comparing, setComparing] = useState(false);
+  const vs = params.get('vs'); // the player to compare with, in the address so a comparison can be shared
+  const compareWith = (x) => setParams(x ? { vs: x } : {}, { replace: true, preventScrollReset: true });
   const meta = useMeta();
   const { data, error } = useData(`players/${playerShard(id)}.json`);
   const wantForm = !!(data && data[id] && data[id].form);
@@ -67,46 +74,52 @@ function PlayerPage({ id }) {
   const allBalls = careerComps.every((c) => career[c.id].src === 'c');
 
   const bowler = totalWkts * 20 > totalRuns;
-  // Charts: one tournament at a time. `last` holds the newest ten innings of each; `log` every innings, where we have them all.
-  const { log = {}, last = {}, few = [] } = form || {};
-  const known = (c) => !!log[c.id] || few.includes(c.id);
-  const choices = meta.competitions.filter((c) => last[c.id]);
-  const inns = (c) => ((p.comps[c.id].b || {}).inn || 0) + ((p.comps[c.id].w || {}).inn || 0);
-  const comp = choices.find((c) => c.id === picked) || firstChoice(choices, inns, (c) => !!log[c.id]);
-  const types = comp ? [[false, 'Batting', 'bat'], [true, 'Bowling', 'bowl']].filter(([, , k]) => last[comp.id][k]) : [];
+  // The filters at the top drive everything below: one competition at a time, batting or bowling.
+  const types = [[false, 'Batting', 'bat'], [true, 'Bowling', 'bowl']].filter(([, , k]) => careerTables(p, meta.competitions, k).length);
   const wanted = type == null ? bowler : type;
   const bowl = types.some(([v]) => v === wanted) ? wanted : types.length > 0 && types[0][0];
-  const follow = (comp ? bowl : bowler) ? 'bowl' : 'bat'; // the tables follow the Type filter until another tab is picked
+  const kind = bowl ? 'bowl' : 'bat';
+  const choices = meta.competitions.filter((c) => career[c.id] || p.comps[c.id]);
+  const charted = Array.isArray(p.form) ? choices.filter((c) => p.form.includes(c.id)) : [];
+  const inns = (c) => { const s = p.comps[c.id]; return s ? ((s.b || {}).inn || 0) + ((s.w || {}).inn || 0) : career[c.id].m; };
+  const comp = choices.find((c) => c.id === picked) || firstChoice(charted.length ? charted : choices, inns, (c) => !!p.wiki && (career[c.id] || {}).src === 'c');
+  // `last` holds the newest ten innings of each competition; `log` every innings, where we have them all.
+  const { log = {}, last = {}, few = [] } = form || {};
+  const known = (c) => !!log[c.id] || few.includes(c.id);
+  const recent = last[comp.id] || null;
   // Matches follow the filters too: the newest ten in the chosen tournament.
-  const matchRows = comp ? last[comp.id].m : p.recent || [];
+  const matchRows = recent ? recent.m : p.recent || [];
 
   return (
     <div className="page player-page">
-      <Head p={p} teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} />
+      <Head p={p} teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} onCompare={vs || comparing ? null : () => setComparing(true)} />
 
-      {wantForm && !form && !formError && <p className="loading cc-card cc-wait">Loading charts…</p>}
-      {comp && (
+      <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={setType} types={types} />
+      {(comparing || vs) && <Compare id={id} p={p} other={vs} comp={comp} onChoose={compareWith} onClose={() => { setComparing(false); compareWith(null); }} />}
+
+      <CareerTables p={p} competitions={meta.competitions} part={kind} on={comp.id}
+        note={careerComps.length > 0 && <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>} />
+
+      {wantForm && !form && !formError ? <p className="loading cc-card cc-wait">Loading records and charts…</p> : (
         <>
-          <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={(v) => { setType(v); setDetail(null); }} types={types} />
-          <LastTen entries={last[comp.id][bowl ? 'bowl' : 'bat']} comp={comp} bowl={bowl} whole={known(comp)} />
-          {log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />}
+          <Records comp={comp} bowl={bowl} log={log[comp.id]} rank={(p.rank || {})[comp.id]} />
+          {recent && recent[kind] && <LastTen entries={recent[kind]} comp={comp} bowl={bowl} whole={known(comp)} />}
+          {recent && recent[kind] && (log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />)}
+          {form && !(recent && recent[kind]) && <TooFew comp={comp} bowl={bowl} />}
         </>
       )}
 
-      <CareerTables p={p} competitions={meta.competitions} wanted={detail || follow} onPart={setDetail} on={comp && comp.id}
-        note={careerComps.length > 0 && <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>} />
-
       {matchRows.length > 0 && (
         <section className="player-section" aria-labelledby="p-recent">
-          <h2 id="p-recent">{comp ? `Last ${matchRows.length} ${compWord(comp)} matches${known(comp) ? '' : ' we have'}` : 'Recent matches'}</h2>
+          <h2 id="p-recent">{recent ? `Last ${matchRows.length} ${compWord(comp)} matches${known(comp) ? '' : ' we have'}` : 'Recent matches'}</h2>
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th className="text" scope="col">Date</th>{!comp && <th className="text" scope="col">Competition</th>}<th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>
+              <thead><tr><th className="text" scope="col">Date</th>{!recent && <th className="text" scope="col">Competition</th>}<th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>
               <tbody>
                 {matchRows.map((r) => (
                   <tr key={r.mid}>
                     <td className="text nowrap">{date(r.d)}</td>
-                    {!comp && <td className="text">{compById[r.c] ? compById[r.c].name : r.c}</td>}
+                    {!recent && <td className="text">{compById[r.c] ? compById[r.c].name : r.c}</td>}
                     <td className="text">{r.vs}</td>
                     <td className="num">{r.bat ? `${r.bat}${r.bf != null ? ` (${r.bf})` : ''}` : 'Did not bat'}</td>
                     <td className="num">{r.bowl || '–'}</td>

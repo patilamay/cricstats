@@ -15,11 +15,16 @@ test('each competition is in one table; full career totals, never the part we ha
   assert.deepEqual([intl.rows[1].v.r, intl.rows[1].v.sr], [400, 80]);
 });
 
-test('columns nobody can fill are dropped', () => {
+test('innings and not outs go when nobody can fill them; strike rate, fours, sixes and catches always show', () => {
   const only = { career: { 'test-m': old }, comps: {} };
-  assert.deepEqual(cols(careerTables(only, COMPS, 'bat')[0]), ['m', 'r', 'hs', 'avg', 'c100', 'c50']);
+  assert.deepEqual(cols(careerTables(only, COMPS, 'bat')[0]), ['m', 'r', 'hs', 'avg', 'sr', 'c100', 'c50', 'f4', 's6', 'ct', 'st']);
   assert.ok(cols(careerTables(P, COMPS, 'bat')[0]).includes('f4'));
-  assert.deepEqual(cols(careerTables(only, COMPS, 'fld')[0]), ['m', 'ct', 'st']);
+});
+
+test('catches: whole career, and zero rather than unknown', () => {
+  const rows = careerTables(P, COMPS, 'bat').flatMap((x) => x.rows.map((r) => [r.v.ct, r.v.st]));
+  assert.deepEqual(rows, [[40, 0], [0, 0], [3, 0]]);
+  assert.deepEqual(careerTables({ comps: { ipl: { m: 3, f: { ct: 2, st: 0 } } } }, COMPS, 'bat')[0].rows[0].v.r, null);
 });
 
 test('a player with nothing of a kind gets no table for it', () => {

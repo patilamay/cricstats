@@ -2,10 +2,9 @@ import { Link } from 'react-router-dom';
 import { careerTables } from '../careerRows.js';
 import { dec, num, overs } from '../format.js';
 
-const TAB = { bat: 'batting', bowl: 'bowling', fld: 'fielding' };
-const LABEL = { bat: 'Batting', bowl: 'Bowling', fld: 'Fielding' };
+const TAB = { bat: 'batting', bowl: 'bowling' };
 
-function cell(k, v, comp) {
+export function cell(k, v, comp) {
   if (k === 'hs') return v.hs == null ? '–' : `${v.hs}${v.hsNo ? '*' : ''}`;
   if (v[k] == null) return '–';
   if (k === 'balls') return overs(v.balls, comp.ballsOnly);
@@ -14,18 +13,14 @@ function cell(k, v, comp) {
   return typeof v[k] === 'number' ? num(v[k]) : v[k];
 }
 
-// note: where the international figures come from. on: id of the competition the filters are on.
-export default function CareerTables({ p, competitions, wanted, onPart, on, note }) {
-  const all = ['bat', 'bowl', 'fld'].map((k) => [k, careerTables(p, competitions, k)]).filter(([, t]) => t.length);
-  if (!all.length) return null;
-  const [part, tables] = all.find(([k]) => k === wanted) || all[0];
+// part: 'bat' or 'bowl'. note: where the international figures come from. on: id of the competition the filters are on.
+export default function CareerTables({ p, competitions, part, on, note }) {
+  const tables = careerTables(p, competitions, part);
+  if (!tables.length) return null;
   const strong = part === 'bat' ? 'r' : 'wk';
   return (
     <section className="player-section career-totals" aria-labelledby="p-totals">
-      <div className="detail-head">
-        <h2 id="p-totals">Career totals</h2>
-        <div className="seg" role="group" aria-label="Show">{all.map(([k]) => <button key={k} type="button" className={k === part ? 'on' : ''} aria-pressed={k === part} onClick={() => onPart(k)}>{LABEL[k]}</button>)}</div>
-      </div>
+      <h2 id="p-totals">Career {TAB[part]}</h2>
       {tables.map((t) => (
         <div key={t.title} className="career-group">
           <h3>{t.title}</h3>

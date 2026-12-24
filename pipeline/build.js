@@ -30,6 +30,7 @@ import { WIKI_FORMAT, combine } from './careers.js';
 import { Exporter } from './export.js';
 import { fetchHistory } from './history.js';
 import { mergeHistory } from './history-merge.js';
+import { ranks } from './ranks.js';
 import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,6 +114,10 @@ async function loadWikiSources() {
   return { register, wiki };
 }
 
+function addRanks(people, compId, table) {
+  for (const [id, r] of ranks(table)) { const p = people.get(id); p.rank = { ...p.rank, [compId]: r }; }
+}
+
 async function addWikipediaCareers({ confirmed, compData, people, leaders, compMeta, tmpOut }) {
   const { register, wiki } = await loadWikiSources();
   log(`register: ${register.size} ESPNcricinfo links; Wikipedia: ${wiki.size} players`);
@@ -158,6 +163,7 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
     }
     table.sort((a, b) => b.r - a.r);
     writeJson(path.join(tmpOut, 'alltime', `${compId}.json`), table);
+    addRanks(people, compId, table);
     stats.byComp[compId] = { players: table.length, ...src };
 
     // Home page: all-time runs and wickets leaders replace the ball-by-ball-era ones.
@@ -296,6 +302,8 @@ async function main() {
       p.comps[comp.id] = { m: row.m, t: row.t, b: row.b, w: row.w, f: row.f };
     }
 
+    if (WHOLE_LEAGUES.has(comp.id)) addRanks(people, comp.id, result.rows);
+
     const { id, name, short, group, format, gender, ballsOnly } = comp;
     compMeta.push({
       id, name, short, group, format, gender, ballsOnly: !!ballsOnly, ...result.summary,
@@ -400,7 +408,7 @@ async function main() {
       if (p.country) teams.set(p.country, (teams.get(p.country) || 0) + c.m);
     }
     const f = form.file(id, (c) => WHOLE_LEAGUES.has(c) || confirmed.has(`${id} ${c}`));
-    if (f) { p.form = 1; charted += 1; writeJson(path.join(tmpOut, 'form', `${id}.json`), f); }
+    if (f) { p.form = Object.keys(f.last); charted += 1; writeJson(path.join(tmpOut, 'form', `${id}.json`), f); }
     // Matches per team, for the players whose long list of teams the page shortens to the main ones.
     const games = form.games.get(id) || {};
     if (Object.keys(games).length > 3) p.tm = games;

@@ -21,7 +21,8 @@ export function searchPlayers(index, q, limit = 8) {
 const QUESTION = /\?|^(who|what|which|how|when|where|most|best|highest|lowest|top|list|show|compare|fastest|average|biggest)\b/i;
 export const looksLikeQuestion = (q) => QUESTION.test(q.trim()) || q.trim().split(/\s+/).length > 3;
 
-export default function PlayerSearch({ onPick, placeholder = 'Search players or ask a question', autoFocus = false, label = 'Search players or ask a question' }) {
+// onChoose: pick a player for something else (no questions offered, no navigation); gets the player's id.
+export default function PlayerSearch({ onPick, onChoose, placeholder = 'Search players or ask a question', autoFocus = false, label = 'Search players or ask a question' }) {
   const [index, setIndex] = useState(null);
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -34,13 +35,15 @@ export default function PlayerSearch({ onPick, placeholder = 'Search players or 
     const text = q.trim();
     if (!text) return [];
     const players = (index ? searchPlayers(index, text, 6) : []).map((r) => ({ kind: 'player', row: r }));
+    if (onChoose) return players;
     const askItem = { kind: 'ask', text };
     return looksLikeQuestion(text) || !players.length ? [askItem, ...players] : [...players, askItem];
-  }, [index, q]);
+  }, [index, q, !onChoose]);
 
   const go = (item) => {
     setQ(''); setOpen(false);
     if (onPick) onPick();
+    if (onChoose) { onChoose(item.row[0]); return; }
     if (item.kind === 'ask') navigate(`/ask?q=${encodeURIComponent(item.text)}`);
     else navigate(`/player/${item.row[0]}`);
   };
@@ -92,6 +95,7 @@ export default function PlayerSearch({ onPick, placeholder = 'Search players or 
             </li>
           ))}
           {!index && <li className="muted">Loading players…</li>}
+          {onChoose && index && !items.length && <li className="muted">No player with that name</li>}
         </ul>
       )}
     </div>
