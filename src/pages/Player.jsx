@@ -69,6 +69,7 @@ function PlayerPage({ id }) {
   const career = p.career || {};
   const careerComps = meta.competitions.filter((c) => career[c.id]);
   const teams = playerTeams({ country: p.country, comps, of: (c) => p.comps[c].t, games: p.tm });
+  const teamOf = (x) => playerTeams({ country: x.country, comps: meta.competitions.filter((c) => x.comps[c.id]), of: (c) => x.comps[c].t, games: x.tm }).all[0];
   const { matches, runs: totalRuns, wickets: totalWkts, catches: totalCt } = playerTotals(p);
   const wikiUrl = p.wiki ? `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki.replace(/ /g, '_'))}` : null;
   const allBalls = careerComps.every((c) => career[c.id].src === 'c');
@@ -96,7 +97,7 @@ function PlayerPage({ id }) {
     <div className="page player-page">
       <Head p={p} teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} onCompare={vs || comparing ? null : () => setComparing(true)} />
 
-      {(comparing || vs) && <Compare id={id} p={p} other={vs} comp={comp} onChoose={compareWith} onClose={() => { setComparing(false); compareWith(null); }} filters={filters} />}
+      {(comparing || vs) && <Compare id={id} p={p} other={vs} comp={comp} comps={choices} teamOf={teamOf} onChoose={compareWith} onClose={() => { setComparing(false); compareWith(null); }} filters={filters} />}
       <TypeFilter bowl={bowl} onBowl={setType} types={types} />
 
       <CareerTables p={p} competitions={meta.competitions} part={kind}
@@ -107,7 +108,7 @@ function PlayerPage({ id }) {
         <>
           {recent && recent[kind] && <LastTen entries={recent[kind]} comp={comp} bowl={bowl} whole={known(comp)} />}
           {form && !(recent && recent[kind]) && <TooFew comp={comp} bowl={bowl} />}
-          <Records comp={comp} bowl={bowl} log={log[comp.id]} rank={(p.rank || {})[comp.id]} />
+          <Records id={id} comp={comp} bowl={bowl} log={log[comp.id]} rank={(p.rank || {})[comp.id]} />
           {recent && recent[kind] && (log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />)}
         </>
       )}
