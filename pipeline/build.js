@@ -31,6 +31,7 @@ import { Exporter } from './export.js';
 import { fetchHistory } from './history.js';
 import { mergeHistory } from './history-merge.js';
 import { ranks } from './ranks.js';
+import { idSplitter } from './shared-ids.js';
 import { acrossFormats, feats } from './feats.js';
 import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
@@ -223,6 +224,7 @@ async function main() {
 
   const allSummaries = [];
   const people = new Map(); // id -> { n, comps: {}, recent: [] }
+  const ids = idSplitter();
   const compMeta = [];
   const leaders = {};
   const compData = new Map(); // comp id -> { rows, ledger }
@@ -248,6 +250,7 @@ async function main() {
       try {
         raw = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
         if (comp.gender && raw.info && raw.info.gender && raw.info.gender !== comp.gender) continue;
+        ids.fix(raw);
         m = parseMatch(raw, path.basename(f, '.json'));
       } catch (err) {
         bad += 1;
