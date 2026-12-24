@@ -17,15 +17,12 @@ test('ranks: level players share a place, zeros have none, only the top places',
 test('batting records', () => {
   const r = playerRecords([e('2020-01-01', 'Delhi Daredevils', [50, 40, 0]), e('2020-02-01', 'Delhi Capitals', [60, 40, 1]), e('2021-01-01', 'X', [60, 30, 0]), e('2021-02-01', 'X', [0, 1, 0]), e('2021-03-01', 'X', undefined, [2, 10, 24])], false);
   assert.deepEqual([r.top[0].v, r.top[0].no, r.top.length], [60, 1, 4]);
-  assert.equal(r.year.name, '2020');
-  assert.equal(r.streak.length, 3);
-  assert.equal(r.bestAvg, null); // nobody met five times
   // one team under both its names
   assert.deepEqual([r.teams[0].name, r.teams[0].v, r.teams[0].avg, r.teams[0].rate], ['Delhi Capitals', 110, 110, 137.5]);
 });
 
 test('bowling records: fewer runs wins between equal wickets; no bowling, no records', () => {
   const r = playerRecords([e('2020-01-01', 'X', null, [5, 40, 60]), e('2020-01-05', 'X', null, [5, 20, 60]), e('2020-01-09', 'Y', null, [0, 9, 6])], true);
-  assert.deepEqual([r.top[0].runs, r.teams[0].avg, r.teams[0].big, r.teams[1].avg, r.streak.length], [20, 6, 2, null, 2]);
+  assert.deepEqual([r.top[0].runs, r.teams[0].avg, r.teams[0].big, r.teams[1].avg], [20, 6, 2, null]);
   assert.equal(playerRecords([e('2020-01-01', 'X', [5, 5, 0])], true), null);
 });

@@ -58,6 +58,14 @@ export function fromWiki(wf) {
   };
 }
 
+// Columns labelled plain "Test" or "ODI" on the page of someone whose every scorecard is a women's match belong to the women's formats.
+export function asWomen(formats) {
+  const out = {};
+  for (const [k, v] of Object.entries(formats)) if (k.endsWith('-w')) out[k] = v;
+  for (const [k, v] of Object.entries(formats)) if (k.endsWith('-m')) out[k.replace(/-m$/, '-w')] ??= v;
+  return out;
+}
+
 function addLines(base, lines) {
   const t = { ...base };
   for (const l of lines) {

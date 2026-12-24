@@ -72,14 +72,14 @@ const fieldingColumns = [
 ];
 
 // From a player's records ("5th most ODI runs ever"): ?sort= is the figure to sort by and ?player= who to pick out.
-function useFocus(comp, view, fallback) {
+function useFocus(comp, view, fallback, team) {
   const [search] = useSearchParams();
   const key = search.get('sort');
   const focus = search.get('player');
   const sort = LISTS[key] && LISTS[key][0] === view ? key : fallback;
   const above = focus && ((by, row) => (
     <div className="list-head">
-      {LISTS[by] && <h2>{listTitle(comp, by)}</h2>}
+      {LISTS[by] && <h2>{listTitle(comp, by)}{team ? ` for ${team}` : ''}</h2>}
       {row && <p className="muted"><Link to={`/player/${row.id}`}>Back to {row.n}</Link></p>}
     </div>
   ));
@@ -103,7 +103,7 @@ function PlayerTable({ comp, rows, kind }) {
   }, [base, q, team, minInn, field]);
 
   const columns = kind === 'batting' ? battingColumns() : kind === 'bowling' ? bowlingColumns(comp) : fieldingColumns;
-  const list = useFocus(comp, kind, { batting: 'r', bowling: 'wk', fielding: 'dis' }[kind]);
+  const list = useFocus(comp, kind, { batting: 'r', bowling: 'wk', fielding: 'dis' }[kind], team);
 
   return (
     <>
@@ -259,7 +259,8 @@ const SRC_LABEL = { c: 'Ball-by-ball', w: 'Wikipedia', wc: 'Wikipedia + ball-by-
 function AllTime({ comp, view }) {
   const { data, error } = useData(`alltime/${comp.id}.json`);
   const [q, setQ] = useState('');
-  const [team, setTeam] = useState('');
+  const [search] = useSearchParams();
+  const [team, setTeam] = useState(search.get('team') || '');
   const [minM, setMinM] = useState('');
   const teams = useMemo(() => (data ? [...new Set(data.flatMap((r) => r.t))].sort() : []), [data]);
   const rows = useMemo(() => {
@@ -272,7 +273,7 @@ function AllTime({ comp, view }) {
       && (view === 'batting' || (view === 'bowling' ? r.balls > 0 : r.ct || r.st)));
   }, [data, q, team, minM, view]);
 
-  const list = useFocus(comp, view, { batting: 'r', bowling: 'wk', fielding: 'dis' }[view]);
+  const list = useFocus(comp, view, { batting: 'r', bowling: 'wk', fielding: 'dis' }[view], team);
   if (error) return <p className="notice">All-time figures could not be loaded.</p>;
   if (!data) return <p className="loading">Loading all-time figures…</p>;
 
