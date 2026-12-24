@@ -5,13 +5,13 @@ import { load, useData } from '../data.js';
 import { NOT_FOUND, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
-import { CompTag, ResultItem, ResultsTabs, dayLabel, spanLabel } from '../components/ResultItem.jsx';
+import { CompTag, ResultItem, ResultsBand, spanLabel } from '../components/ResultItem.jsx';
 
 // Results → Series: every tour and tournament across all years (results/series.json), searchable.
 // Major series (ICC events, leagues, full members) show by default; qualifiers and smaller tours
 // are one click away. Each series opens /series/:id with its matches, read from the year files.
 
-const STEP = 60;
+const STEP = 18;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -73,31 +73,22 @@ function SeriesList() {
 
   return (
     <div className="page results-page">
-      <h1>Results</h1>
-      <ResultsTabs />
+      <ResultsBand groups={groups} g={g} onGroup={(k) => set({ g: k })} />
       <div className="res-filters">
-        <div className="ser-search">
-          <label htmlFor="ser-q" className="visually-hidden">Search series</label>
-          <input id="ser-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search a series: World Cup, Ashes, India tour, IPL 2024…" autoComplete="off" />
-        </div>
-        <div className="chip-row" role="group" aria-label="Competitions">
-          <button type="button" className={!g ? 'on' : ''} aria-pressed={!g} onClick={() => set({ g: '' })}>All</button>
-          {groups.map((x) => (
-            <button key={x.key} type="button" className={g === x.key ? 'on' : ''} aria-pressed={g === x.key} onClick={() => set({ g: x.key })}>{x.name}</button>
-          ))}
-        </div>
         <div className="res-controls filters">
-          <label className="narrow"><span>Year</span>
+          <label className="ser-q"><span className="visually-hidden">Find a series</span>
+            <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Find a series: Ashes, World Cup…" autoComplete="off" />
+          </label>
+          <label className="narrow"><span className="visually-hidden">Year</span>
             <select value={y} onChange={(e) => set({ y: e.target.value })}>
               <option value="">Any year</option>
               {years.map((yy) => <option key={yy} value={yy}>{yy}</option>)}
             </select>
           </label>
-          <label className="check"><input type="checkbox" checked={all} onChange={(e) => set({ all: e.target.checked ? '1' : '' })} /> Include qualifiers and smaller tours</label>
         </div>
         <div className="res-summary" role="status">
-          <span className="muted">{!data ? (error ? '' : 'Loading…') : `${rows.length.toLocaleString('en-GB')} ${rows.length === 1 ? 'series' : 'series'}`}</span>
-          {!all && minor.length > 0 && <button type="button" className="link-btn" onClick={() => set({ all: '1' })}>+ {minor.length.toLocaleString('en-GB')} smaller {minor.length === 1 ? 'series' : 'series'}</button>}
+          <span className="muted">{!data ? (error ? '' : 'Loading…') : `${rows.length.toLocaleString('en-GB')} series`}</span>
+          {minor.length > 0 && <button type="button" className="link-btn" aria-pressed={all} onClick={() => set({ all: all ? '' : '1' })}>{all ? 'Hide smaller series' : `Add ${minor.length.toLocaleString('en-GB')} smaller series`}</button>}
           {(q || g || y) && <button type="button" className="link-btn" onClick={() => setParams(new URLSearchParams(all ? { all: '1' } : {}), { replace: true })}>Clear all</button>}
         </div>
       </div>
@@ -115,14 +106,14 @@ function SeriesList() {
                 <h2 className="res-day">{grp.year}</h2>
                 <ul className="ser-list">
                   {grp.items.map((s) => (
-                    <li key={s.id} className={`ser-item${s.major ? '' : ' minor'}`}>
+                    <li key={s.id} className="ser-item">
                       <Link to={`/series/${s.id}`} className="ser-name">{title(s)}</Link>
                       <div className="ser-meta">
-                        {s.c.map((cid) => <CompTag key={cid} comp={compById[cid]} />)}
-                        <span>{spanLabel(s.from, s.to)}</span>
+                        <span className="ser-tags">{s.c.map((cid) => <CompTag key={cid} comp={compById[cid]} />)}</span>
                         <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>
+                        <span>{spanLabel(s.from, s.to).replace(/ \d{4}$/, '')}</span>
                       </div>
-                      <div className="ser-line"><TeamsLine s={s} />{s.r && <span className="ser-result">{s.r}</span>}</div>
+                      <div className="ser-line">{s.r ? <span className="ser-result">{s.r}</span> : <TeamsLine s={s} />}</div>
                     </li>
                   ))}
                 </ul>
@@ -132,10 +123,9 @@ function SeriesList() {
 
       {data && rows.length > limit && (
         <div className="show-more">
-          <button type="button" onClick={() => setLimit(limit + STEP * 2)}>Show more series</button>
+          <button type="button" onClick={() => setLimit(limit + STEP)}>Show more series</button>
         </div>
       )}
-      <p className="muted res-footnote">Series are listed from about 2002, when ball-by-ball records begin. Older matches are in the <Link to="/results">Latest</Link> tab by year.</p>
     </div>
   );
 }
@@ -147,13 +137,15 @@ function SeriesPage({ id }) {
   useSeo(data && (s ? seriesSeo(s) : NOT_FOUND));
   const compById = useMemo(() => Object.fromEntries(meta.competitions.map((x) => [x.id, x])), [meta]);
   const [matches, setMatches] = useState(null);
+  const [limit, setLimit] = useState(STEP);
+  useEffect(() => { setLimit(STEP); setMatches(null); }, [id]);
   useEffect(() => {
     if (!s) return undefined;
     let live = true;
     const ys = [];
     for (let yy = Number(s.from.slice(0, 4)); yy <= Number(s.to.slice(0, 4)); yy++) ys.push(yy);
     Promise.all(ys.map((yy) => load(`results/${yy}.json`).catch(() => []))).then((lists) => {
-      if (live) setMatches(lists.flat().filter((m) => m.sid === id).sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))));
+      if (live) setMatches(lists.flat().filter((m) => m.sid === id).sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id))));
     });
     return () => { live = false; };
   }, [s, id]);
@@ -162,37 +154,23 @@ function SeriesPage({ id }) {
   if (!data) return <div className="page"><p className="loading">Loading series…</p></div>;
   if (!s) return <div className="page"><p className="notice">We couldn't find that series. <Link to="/series">Browse all series</Link></p></div>;
 
-  const days = [];
-  for (const m of matches || []) {
-    const last = days[days.length - 1];
-    if (last && last.date === m.date) last.items.push(m); else days.push({ date: m.date, items: [m] });
-  }
   const leagues = s.c.filter((cid) => /league/i.test(compById[cid]?.group || ''));
 
   return (
     <div className="page results-page series-page">
-      <p className="crumbs"><Link to="/series">← All series</Link></p>
-      <header className="ser-head">
+      <p className="crumbs"><Link to="/series">All series</Link></p>
+      <header className="stats-band ser-band">
         <h1>{title(s)}</h1>
-        <div className="ser-meta">
-          {s.c.map((cid) => <CompTag key={cid} comp={compById[cid]} />)}
-          <span>{spanLabel(s.from, s.to)}</span>
-          <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>
-        </div>
-        <p className="ser-teams-line"><TeamsLine s={s} /></p>
         {s.r && <p className="ser-headline">{s.r}</p>}
-        {leagues.length > 0 && <p className="muted ser-links">{leagues.map((cid) => <Link key={cid} to={`/stats/${cid}/seasons`}>{compById[cid].name}: season stats</Link>)}</p>}
+        <p className="ser-facts"><span>{spanLabel(s.from, s.to)}</span><span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span><TeamsLine s={s} /></p>
+        {leagues.length > 0 && <p className="ser-links">{leagues.map((cid) => <Link key={cid} to={`/stats/${cid}/seasons`}>Top players by season</Link>)}</p>}
       </header>
       {!matches ? <p className="loading">Loading matches…</p> : (
         <>
-          {days.map((d) => (
-            <Fragment key={d.date}>
-              <h2 className="res-day">{dayLabel(d.date, { relative: false })}</h2>
-              <ul className="res-list">
-                {d.items.map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={s.c.length > 1} showSeries={false} />)}
-              </ul>
-            </Fragment>
-          ))}
+          <ul className="res-list">
+            {matches.slice(0, limit).map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={s.c.length > 1} showSeries={false} showDate />)}
+          </ul>
+          {matches.length > limit && <div className="show-more"><button type="button" onClick={() => setLimit(matches.length)}>Show all {matches.length} matches</button></div>}
         </>
       )}
     </div>

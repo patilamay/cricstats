@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
 import Combobox from '../components/Combobox.jsx';
-import { ResultItem, ResultsTabs, dayLabel } from '../components/ResultItem.jsx';
+import { ResultItem, ResultsBand, dayLabel } from '../components/ResultItem.jsx';
 import { pageSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 
@@ -14,7 +14,10 @@ import { useSeo } from '../useSeo.js';
 // Without a year, the newest year loads first and older years load as you ask for more.
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const STEP = 120;
+const STEP = 18;
+// Within a day, matches between the big sides and league matches come before the rest.
+const BIG = new Set(['Australia', 'Bangladesh', 'England', 'India', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Afghanistan', 'Ireland', 'Zimbabwe']);
+const weight = (m, comp) => (comp && comp.group === 'Leagues' ? 1 : m.teams.filter((t) => BIG.has(t)).length);
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -70,8 +73,9 @@ export default function Results() {
   const byComp = useMemo(() => (matches || []).filter((m) => (c ? m.c === c : !g || groupOf(m.c) === g)), [matches, g, c, compById]);
   const shown = useMemo(() => {
     const q = norm(team);
-    return q ? byComp.filter((m) => m.teams.some((t) => norm(t).includes(q))) : byComp;
-  }, [byComp, team]);
+    const rows = q ? byComp.filter((m) => m.teams.some((t) => norm(t).includes(q))) : byComp;
+    return [...rows].sort((a, b) => b.date.localeCompare(a.date) || weight(b, compById[b.c]) - weight(a, compById[a.c]));
+  }, [byComp, team, compById]);
   const teamOptions = useMemo(() => {
     const n = new Map();
     for (const m of byComp) for (const t of m.teams) n.set(t, (n.get(t) || 0) + 1);
@@ -118,29 +122,19 @@ export default function Results() {
   const loading = !matches && !loadError;
   const span = loadedYears.length > 1 ? `${loadedYears[loadedYears.length - 1]}–${loadedYears[0]}` : loadedYears[0];
   const applied = [
-    g && !c && { k: 'g', label: groups.find((x) => x.key === g)?.name, clear: { g: '', c: '' } },
-    c && { k: 'c', label: compById[c]?.name || c, clear: { c: '' } },
-    team && { k: 'team', label: `Team: ${team}`, clear: { team: '' } },
-    y && { k: 'y', label: `Year: ${y}`, clear: { y: '' } },
+    g && { g: '', c: '' }, c && { c: '' }, team && { team: '' }, y && { y: '' },
   ].filter(Boolean);
-  const more = () => (shown.length > limit ? setLimit(limit + STEP * 2) : setExtra(extra + 1));
+  const more = () => (shown.length > limit ? setLimit(limit + STEP) : setExtra(extra + 1));
   const canMore = shown.length > limit || !!olderYear;
 
   return (
     <div className="page results-page">
-      <h1>Results</h1>
-      <ResultsTabs />
+      <ResultsBand groups={groups} g={g} onGroup={(k) => set({ g: k, c: '' })} />
 
       <div className="res-filters">
-        <div className="chip-row" role="group" aria-label="Competitions">
-          <button type="button" className={!g ? 'on' : ''} aria-pressed={!g} onClick={() => set({ g: '', c: '' })}>All</button>
-          {groups.map((x) => (
-            <button key={x.key} type="button" className={g === x.key ? 'on' : ''} aria-pressed={g === x.key} onClick={() => set({ g: x.key, c: '' })}>{x.name}</button>
-          ))}
-        </div>
         <div className="res-controls filters">
           {g && (
-            <label><span>Competition</span>
+            <label><span className="visually-hidden">Competition</span>
               <select value={c} onChange={(e) => set({ c: e.target.value })}>
                 <option value="">All {groups.find((x) => x.key === g)?.name.toLowerCase()}</option>
                 {groupComps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -152,17 +146,17 @@ export default function Results() {
             options={teamOptions} allLabel="All teams" placeholder="All teams" freeText flags emptyText="No teams match"
           />
           {byYear && (
-            <label className="narrow"><span>Year</span>
+            <label className="narrow"><span className="visually-hidden">Year</span>
               <select value={y} onChange={(e) => set({ y: e.target.value })}>
                 <option value="">Any year</option>
                 {years.map(([yy, n]) => <option key={yy} value={String(yy)}>{yy} ({n.toLocaleString('en-GB')})</option>)}
               </select>
             </label>
           )}
-          {months.length > 1 && (
-            <label className="narrow"><span>Jump to</span>
+          {months.length > 1 && !team && (
+            <label className="narrow"><span className="visually-hidden">Jump to</span>
               <select value="" onChange={(e) => jumpTo(e.target.value)}>
-                <option value="">Month…</option>
+                <option value="">Jump to month</option>
                 {months.map((mo) => { const [yy, mm] = mo.key.split('-'); return <option key={mo.key} value={mo.key}>{MONTHS[Number(mm) - 1]} {yy} ({mo.n})</option>; })}
               </select>
             </label>
@@ -172,12 +166,7 @@ export default function Results() {
           <span className="muted">
             {loading ? 'Loading…' : `${shown.length.toLocaleString('en-GB')} ${shown.length === 1 ? 'match' : 'matches'}${byYear && span ? (y ? ` in ${y}` : `, ${span}${olderYear ? ' so far' : ''}`) : ''}`}
           </span>
-          {applied.map((a) => (
-            <button key={a.k} type="button" className="filter-chip" onClick={() => set(a.clear)} aria-label={`Remove filter ${a.label}`}>
-              {a.label}<span aria-hidden="true">×</span>
-            </button>
-          ))}
-          {applied.length > 1 && <button type="button" className="link-btn" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Clear all</button>}
+          {applied.length > 0 && <button type="button" className="link-btn" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Clear all</button>}
         </div>
       </div>
 
@@ -190,16 +179,14 @@ export default function Results() {
                 : olderYear && <button type="button" className="link-btn" onClick={() => setExtra(extra + 1)}>Look further back</button>}
             </p>
           ) : (
-            <div className="res-days">
-              {days.map((d) => (
-                <Fragment key={d.date}>
-                  <h2 className="res-day" id={`d-${d.date}`}>{dayLabel(d.date)}</h2>
-                  <ul className="res-list">
-                    {d.items.map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={!c} />)}
-                  </ul>
-                </Fragment>
-              ))}
-            </div>
+            team ? ( // one side rarely plays twice in a day, so the date goes on the card
+              <ul className="res-list">{visible.map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={!c} showDate />)}</ul>
+            ) : days.map((d) => (
+              <Fragment key={d.date}>
+                <h2 className="res-day" id={`d-${d.date}`}>{dayLabel(d.date)}</h2>
+                <ul className="res-list">{d.items.map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={!c} />)}</ul>
+              </Fragment>
+            ))
           )}
 
       {!loading && !loadError && shown.length > 0 && canMore && (
@@ -208,7 +195,6 @@ export default function Results() {
         </div>
       )}
 
-      <p className="muted res-footnote">Cricsheet usually adds matches within a few days of the finish. Looking for a tour or tournament? Try the <Link to="/series">Series</Link> tab.</p>
     </div>
   );
 }

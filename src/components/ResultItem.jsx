@@ -39,38 +39,45 @@ export const CompTag = ({ comp }) => (comp
   ? <span className={`res-tag res-tag-${comp.gender === 'female' ? 'w' : 'm'}`} title={comp.name}>{compTag(comp)}</span>
   : null);
 
-export function ResultItem({ m, comp, showComp = true, showSeries = true }) {
+// A finished match as a small card: the whole card opens the scorecard, the series name opens the series.
+export function ResultItem({ m, comp, showComp = true, showSeries = true, showDate = false }) {
   const byTeam = (team) => m.scores.filter((s) => s.team === team && !s.so).map(score).join(' & ');
-  const where = m.venue ? (m.city && !m.venue.includes(m.city) ? `${m.venue}, ${m.city}` : m.venue) : m.city;
-  const series = showSeries && m.event
-    ? (m.sid ? <Link to={`/series/${m.sid}`} className="res-series">{m.event}</Link> : <span>{m.event}</span>)
-    : null;
-  const rest = [m.stage, where].filter(Boolean).join(' · ');
+  const place = m.city || (m.venue || '').split(', ').pop();
+  const series = showSeries && m.event ? (m.sid ? <Link to={`/series/${m.sid}`} className="res-series">{m.event}</Link> : m.event) : null;
   return (
     <li className="res-item">
       <div className="res-meta">
         {showComp && <CompTag comp={comp} />}
-        <span className="res-where">{series}{series && rest ? ' · ' : ''}{rest}</span>
+        <span className="res-where">{showDate && <b>{dayLabel(m.date, { relative: false })}</b>}{series || place}</span>
+        {m.stage && <span className="res-stage">{m.stage}</span>}
       </div>
-      <div className="res-teams">
-        {m.teams.map((t) => (
-          <div key={t} className={`res-team${m.winner === t ? ' won' : ''}`}>
-            <span className="res-name"><Team name={t} /></span>
-            <span className="res-score">{byTeam(t) || '–'}</span>
-          </div>
-        ))}
-      </div>
-      <div className="res-result">
-        <span>{m.result}</span>
-        <Link to={`/match/${m.id}`} className="res-card" aria-label={`Scorecard: ${m.teams.join(' v ')}`}>Scorecard</Link>
-      </div>
+      {m.teams.map((t) => (
+        <div key={t} className={`res-team${m.winner === t ? ' won' : ''}`}>
+          <span className="res-name"><Team name={t} /></span>
+          <span className="res-score">{byTeam(t) || '–'}</span>
+        </div>
+      ))}
+      <Link to={`/match/${m.id}`} className="res-result" aria-label={`${m.teams.join(' v ')}: ${m.result}. Scorecard`}>{m.result}</Link>
     </li>
   );
 }
 
-export const ResultsTabs = () => (
-  <nav className="tabs res-tabs" aria-label="Results views">
-    <NavLink to="/results" end>Latest</NavLink>
-    <NavLink to="/series">Series</NavLink>
-  </nav>
-);
+// Heading, Latest/Series switch and the competition groups, shared by both views.
+export function ResultsBand({ groups, g, onGroup }) {
+  const short = (n) => n.replace("'s internationals", '');
+  const keep = g ? `?g=${g}` : '';
+  return (
+    <header className="stats-band res-band">
+      <h1>Results</h1>
+      <nav className="comp-switch" aria-label="Results views">
+        <div className="cs-sides">
+          <NavLink to={`/results${keep}`} end className={({ isActive }) => (isActive ? 'on' : '')}>Matches</NavLink>
+          <NavLink to={`/series${keep}`} className={({ isActive }) => (isActive ? 'on' : '')}>Series</NavLink>
+        </div>
+        <div className="cs-comps" role="group" aria-label="Which cricket">
+          {[{ key: '', name: 'All' }, ...groups].map((x) => <button key={x.key} type="button" className={g === x.key ? 'on' : ''} aria-pressed={g === x.key} onClick={() => onGroup(x.key)}>{short(x.name)}</button>)}
+        </div>
+      </nav>
+    </header>
+  );
+}

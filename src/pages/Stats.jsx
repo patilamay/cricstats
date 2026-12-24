@@ -9,7 +9,8 @@ import DataTable from '../components/DataTable.jsx';
 import StatsOverview from '../components/StatsOverview.jsx';
 import StatsTable from '../components/StatsTable.jsx';
 import { useTabScroll } from '../useTabScroll.js';
-import { PlayerLink, ResultList, Team } from '../components/Bits.jsx';
+import { PlayerLink, Team } from '../components/Bits.jsx';
+import { ResultItem } from '../components/ResultItem.jsx';
 import { Seg } from '../components/CareerChart.jsx';
 
 const PLAYER_TABS = ['batting', 'bowling', 'fielding'];
@@ -105,9 +106,15 @@ function Seasons({ comp }) {
 
 function CompResults({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/results.json`);
+  const [n, setN] = useState(18);
   if (error) return <p className="notice">Results didn’t load. Refresh to try again.</p>;
   if (!data) return <p className="loading">Loading results…</p>;
-  return <ResultList matches={data} showComp={false} step={20} />;
+  return (
+    <>
+      <ul className="res-list">{data.slice(0, n).map((m) => <ResultItem key={m.id} m={m} showComp={false} showSeries={false} showDate />)}</ul>
+      {data.length > n && <button type="button" className="rec-all" onClick={() => setN(n + 18)}>Show more results</button>}
+    </>
+  );
 }
 
 // Men, women or leagues, then the competition. One tap each, and you stay on the same tab.

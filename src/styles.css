@@ -1096,3 +1096,25 @@ table.data tr.row-on td.sorted { font-weight: 700; color: var(--teal-ink); }
   .rec-rows li { grid-template-columns: 4.6rem minmax(0, 1fr); gap: 0 0.7rem; padding: 0.55rem 0.8rem; } .rec-rows li > a { grid-column: 2; font-size: 0.86rem; } .rec-rows b { font-size: 1.1rem; } .pct { min-width: 3.4rem; }
   .season-top .seg { display: flex; width: 100%; } .season-top .seg button { flex: 1; } .season-grid h3, .show-runs .s-wickets, .show-wickets .s-runs { display: none; }
 }
+
+/* Results */
+.res-band h1, .ser-band h1 { margin: 0; color: #fff; } .res-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 2rem; padding-block: 1rem; }
+.comp-switch button { min-height: 2.5rem; padding: 0 0.85rem; border: 0; background: none; color: rgb(255 255 255 / 0.82); font: 600 0.95rem/1 var(--body); white-space: nowrap; cursor: pointer; } .comp-switch button:hover { color: #fff; } .comp-switch button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; } .cs-comps button.on { color: #f5c542; box-shadow: inset 0 -3px 0 #f5c542; }
+.results-page .res-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.4rem; } .results-page .res-controls { margin: 0; align-items: center; gap: 0.6rem; } .results-page .res-summary { margin: 0; }
+.results-page .combo > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.results-page .res-controls select, .results-page .ser-q input { height: 2.75rem; border: 1px solid var(--line); border-radius: 6px; background-color: var(--surface); color: var(--ink); } .results-page .combo-field { border-radius: 6px; height: 2.75rem; } .results-page .combo-field input { height: 100%; } .ser-q input { width: 20rem; padding: 0 0.8rem; font: 500 0.95rem/1 var(--body); }
+.results-page .res-day { text-transform: none; letter-spacing: 0; font-size: 1rem; border: 0; padding: 0.6rem 0 0.5rem; }
+.res-list, .ser-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 0.6rem; }
+.res-item, .ser-item { position: relative; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; } .res-item:hover, .ser-item:hover { background: var(--surface); border-color: var(--teal); }
+.res-meta { margin-bottom: 0.15rem; gap: 0.5rem; } .res-where { flex: 1; } .res-where b { font-weight: 600; margin-right: 0.5rem; } .res-stage { flex: none; font-weight: 600; } .res-series { position: relative; z-index: 1; font-weight: 500; }
+.res-team { padding-left: 0; } .res-team.won::before { content: none; } .res-score { font-weight: 600; }
+.res-result { display: block; margin-top: 0.2rem; font-size: 0.88rem; font-weight: 500; color: var(--teal-ink); text-decoration: none; } .res-result::after, .ser-name::after { content: ''; position: absolute; inset: 0; border-radius: 6px; } .res-result:focus-visible, .ser-name:focus-visible { outline: none; } .res-result:focus-visible::after, .ser-name:focus-visible::after { outline: 2px solid var(--teal); outline-offset: 2px; }
+.ser-tags { display: inline-flex; gap: 0.25rem; } .ser-name:hover { color: var(--ink); text-decoration: none; } .ser-name { font-size: 1rem; } .ser-line { font-size: 0.88rem; margin-top: auto; }
+.ser-band { display: grid; gap: 0.35rem; } .ser-band p { margin: 0; } .ser-band .ser-headline { color: #f5c542; } .ser-facts { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; color: rgb(255 255 255 / 0.82); } .ser-band .ser-teams { color: inherit; } .ser-band a { color: #fff; }
+@media (max-width: 1000px) { .res-list, .ser-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .res-list, .ser-list { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; } .res-item, .ser-item { padding: 0.55rem 0.75rem; gap: 0.1rem; }
+  .ser-meta { gap: 0.2rem 0.6rem; }
+  .res-band { position: relative; display: block; padding: 0.8rem 0.9rem 0.6rem; } .res-band .cs-sides { position: absolute; top: 0.6rem; right: 0.9rem; } .res-band .comp-switch { margin-top: 0.8rem; } .res-band h1, .ser-band h1 { font-size: 1.6rem; } .res-band .cs-comps button { flex: 1; padding: 0 0.4rem; }
+  .results-page .res-controls { width: 100%; flex-wrap: wrap; } .results-page .res-controls > * { flex: 1 1 40%; } .results-page .res-controls .combo { flex: 1 1 45%; } .results-page .ser-q { flex: 2 1 55%; } .results-page .ser-q + label { flex: 1 1 30%; } .ser-q input { width: 100%; }
+}
