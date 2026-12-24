@@ -116,7 +116,7 @@ export function LastTen({ entries, comp, bowl, whole }) {
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHot(i); }}
                 onFocus={() => { if (!touch.current) setHot(i); }}
                 onClick={(e) => { if (touch.current) { e.preventDefault(); setHot(i === hot ? null : i); } }}>
-                <span className="form-plot"><b>{score(r)}</b><i className={`cc-${level(r.v, bowl)}`} style={{ height: `calc((100% - 1.5rem) * ${share(r)})` }} /></span>
+                <span className="form-plot"><b className={bowl ? 'figs' : undefined}>{r.bowl ? <>{r.v}/<wbr />{r.runs}</> : score(r)}</b><i className={`cc-${level(r.v, bowl)}`} style={{ height: `calc((100% - 1.5rem) * ${share(r)})` }} /></span>
                 <span className="form-vs">{flagCode(r.vs) ? <Flag name={r.vs} /> : <Badge name={r.vs} />}</span>
               </Link>
             </li>
@@ -253,5 +253,5 @@ export default function CareerChart({ entries, comp, bowl: isBowl }) {
 
 // Shown in the chart's place when some innings are missing: a chart with holes would mislead.
 export const NoCareerChart = ({ comp }) => (
-  <section className="cc-card cc-none"><h2>{compWord(comp)} career</h2><p className="muted">No chart for {comp.group === 'Leagues' ? `the ${comp.short}` : comp.short} yet, because we don’t have every innings.{comp.group === 'Leagues' ? '' : ' The totals below are complete.'}</p></section>
+  <section className="cc-card cc-none"><h2>{compWord(comp)} career</h2><p className="muted">No chart for {comp.group === 'Leagues' ? `the ${comp.short}` : comp.short} yet, because we can’t be sure we have every innings.</p></section>
 );

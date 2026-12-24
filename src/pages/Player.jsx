@@ -7,7 +7,7 @@ import { NOT_FOUND, playerSeo, playerTotals } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import CareerChart, { ChartFilters, compWord, LastTen, NoCareerChart } from '../components/CareerChart.jsx';
 import { teamColours } from '../teamColours.js';
-import { playerTeams } from '../playerTeams.js';
+import { firstChoice, playerTeams } from '../playerTeams.js';
 import { Teams } from '../components/Bits.jsx';
 import Shirt from '../components/Shirt.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
@@ -47,6 +47,8 @@ function PlayerPage({ id }) {
   const [type, setType] = useState(null);
   const meta = useMeta();
   const { data, error } = useData(`players/${playerShard(id)}.json`);
+  const wantForm = !!(data && data[id] && data[id].form);
+  const { data: form, error: formError } = useData(wantForm ? `form/${id}.json` : null);
   useSeo(data && (data[id] ? playerSeo(id, data[id], meta.competitions) : NOT_FOUND));
 
   if (error) return <div className="page"><p className="notice">This player could not be loaded. <Link to="/players">Search for a player</Link></p></div>;
@@ -68,13 +70,12 @@ function PlayerPage({ id }) {
   const allBalls = careerComps.every((c) => career[c.id].src === 'c');
 
   const bowler = totalWkts * 20 > totalRuns;
-  // Charts: one tournament at a time. p.last holds the newest ten innings of each; p.log every innings, where we have them all.
-  const log = p.log || {};
-  const last = p.last || {};
+  // Charts: one tournament at a time. `last` holds the newest ten innings of each; `log` every innings, where we have them all.
+  const { log = {}, last = {}, few = [] } = form || {};
+  const known = (c) => !!log[c.id] || few.includes(c.id);
   const choices = meta.competitions.filter((c) => last[c.id]);
   const inns = (c) => ((p.comps[c.id].b || {}).inn || 0) + ((p.comps[c.id].w || {}).inn || 0);
-  const pool = [choices.filter((c) => c.group !== 'Leagues' && log[c.id]), choices.filter((c) => c.group !== 'Leagues'), choices].find((l) => l.length) || [];
-  const comp = choices.find((c) => c.id === picked) || [...pool].sort((a, b) => inns(b) - inns(a))[0];
+  const comp = choices.find((c) => c.id === picked) || firstChoice(choices, inns, (c) => !!log[c.id]);
   const types = comp ? [[false, 'Batting', 'bat'], [true, 'Bowling', 'bowl']].filter(([, , k]) => last[comp.id][k]) : [];
   const wanted = type == null ? bowler : type;
   const bowl = types.some(([v]) => v === wanted) ? wanted : types.length > 0 && types[0][0];
@@ -89,18 +90,19 @@ function PlayerPage({ id }) {
     <div className="page player-page">
       <Head p={p} teams={teams} totals={[['Matches', matches], ['Runs', totalRuns], ['Wickets', totalWkts], ['Catches', totalCt]].filter(([, v]) => v > 0)} />
 
+      {wantForm && !form && !formError && <p className="loading cc-card cc-wait">Loading charts…</p>}
       {comp && (
         <>
           <ChartFilters comps={choices} comp={comp} onComp={setPicked} bowl={bowl} onBowl={(v) => { setType(v); setDetail(null); }} types={types} />
-          <LastTen entries={last[comp.id][bowl ? 'bowl' : 'bat']} comp={comp} bowl={bowl} whole={!!log[comp.id]} />
-          {log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : <NoCareerChart comp={comp} />}
+          <LastTen entries={last[comp.id][bowl ? 'bowl' : 'bat']} comp={comp} bowl={bowl} whole={known(comp)} />
+          {log[comp.id] ? <CareerChart entries={log[comp.id]} comp={comp} bowl={bowl} /> : !known(comp) && <NoCareerChart comp={comp} />}
         </>
       )}
 
       {careerComps.length > 0 && (
         <section className="player-section" aria-labelledby="p-career">
           <h2 id="p-career">International career</h2>
-          <p className="section-note">Complete career figures{allBalls ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>
+          <p className="section-note">{p.wiki ? 'Complete career figures' : 'From every match we have, though a few may be missing'}{allBalls && p.wiki ? ', from ball-by-ball data.' : '.'}{!allBalls && wikiUrl && <> Older matches from <a href={wikiUrl}>Wikipedia</a>, newer ones from ball-by-ball data.</>}</p>
           <div className="table-wrap">
             <table className="data">
               <thead>
@@ -225,7 +227,7 @@ function PlayerPage({ id }) {
 
       {matchRows.length > 0 && (
         <section className="player-section" aria-labelledby="p-recent">
-          <h2 id="p-recent">{comp ? `Last ${matchRows.length} ${compWord(comp)} matches${log[comp.id] ? '' : ' we have'}` : 'Recent matches'}</h2>
+          <h2 id="p-recent">{comp ? `Last ${matchRows.length} ${compWord(comp)} matches${known(comp) ? '' : ' we have'}` : 'Recent matches'}</h2>
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th className="text" scope="col">Date</th>{!comp && <th className="text" scope="col">Competition</th>}<th className="text" scope="col">Opponent</th><th className="num" scope="col">Batting</th><th className="num" scope="col">Bowling</th><th className="text" scope="col"><span className="visually-hidden">Scorecard</span></th></tr></thead>

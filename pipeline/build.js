@@ -30,6 +30,7 @@ import { WIKI_FORMAT, combine } from './careers.js';
 import { Exporter } from './export.js';
 import { fetchHistory } from './history.js';
 import { mergeHistory } from './history-merge.js';
+import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -112,7 +113,7 @@ async function loadWikiSources() {
   return { register, wiki };
 }
 
-async function addWikipediaCareers({ compData, people, leaders, compMeta, tmpOut }) {
+async function addWikipediaCareers({ confirmed, compData, people, leaders, compMeta, tmpOut }) {
   const { register, wiki } = await loadWikiSources();
   log(`register: ${register.size} ESPNcricinfo links; Wikipedia: ${wiki.size} players`);
 
@@ -153,6 +154,7 @@ async function addWikipediaCareers({ compData, people, leaders, compMeta, tmpOut
       if (w) { p.fn = wikiName(w); p.wiki = w.title; if (country) p.country = country; }
       p.career = p.career || {};
       p.career[compId] = career;
+      if (career.src === 'c' && col) confirmed.add(`${id} ${compId}`);
     }
     table.sort((a, b) => b.r - a.r);
     writeJson(path.join(tmpOut, 'alltime', `${compId}.json`), table);
@@ -206,6 +208,8 @@ async function main() {
   const compMeta = [];
   const leaders = {};
   const compData = new Map(); // comp id -> { rows, ledger }
+  const form = new PlayerForm(); // the innings behind the player page's charts
+  const confirmed = new Set(); // '<player> <comp>': Wikipedia's match count agrees that Cricsheet has the whole career
   const tmpOut = OUT + '.tmp';
   fs.rmSync(tmpOut, { recursive: true, force: true });
   const exporter = EXPORT ? new Exporter(path.resolve(EXPORT)) : null;
@@ -234,6 +238,7 @@ async function main() {
       }
       if (comp.seasonBy === 'year') m.season = m.year; // one name for a season everywhere, Ask included
       agg.add(m);
+      form.add(m, comp.id);
       if (exporter) { exporter.match(raw, m, comp.id); await exporter.drain(); }
       const s = summary(m, comp.id);
       compSummaries.push(s);
@@ -313,7 +318,7 @@ async function main() {
   let wikiMeta = null;
   if (!NO_WIKI && [...compData.keys()].some((id) => WIKI_FORMAT[id])) {
     try {
-      const res = await addWikipediaCareers({ compData, people, leaders, compMeta, tmpOut });
+      const res = await addWikipediaCareers({ confirmed, compData, people, leaders, compMeta, tmpOut });
       wikiMeta = res.meta;
       register = res.register;
     } catch (err) {
@@ -374,6 +379,7 @@ async function main() {
 
   // Players: search index + sharded detail files
   const shards = new Map();
+  let charted = 0;
   const index = [];
   for (const [id, p] of people) {
     if (!Object.keys(p.comps).length && !p.career) continue;
@@ -393,6 +399,11 @@ async function main() {
       matches += c.m;
       if (p.country) teams.set(p.country, (teams.get(p.country) || 0) + c.m);
     }
+    const f = form.file(id, (c) => WHOLE_LEAGUES.has(c) || confirmed.has(`${id} ${c}`));
+    if (f) { p.form = 1; charted += 1; writeJson(path.join(tmpOut, 'form', `${id}.json`), f); }
+    // Matches per team, for the players whose long list of teams the page shortens to the main ones.
+    const games = form.games.get(id) || {};
+    if (Object.keys(games).length > 3) p.tm = games;
     const topTeams = [...teams.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map((t) => t[0]);
     const row = [id, p.fn || p.n, topTeams.join(', '), matches];
     if (p.fn && p.fn !== p.n) row.push(p.n); // Cricsheet's name, also searchable
@@ -412,6 +423,7 @@ async function main() {
 
   // Results page: every competition's results, one file per year.
   const resultIndex = writeResultYears(tmpOut, compMeta);
+  log(`charts for ${charted} players`);
   log(`results by year: ${resultIndex.years.length} years; ${resultIndex.series} series`);
 
   // Leader boards carry each player's photo, so the home page needn't load player files.

@@ -20,3 +20,11 @@ export function playerTeams({ country, comps, of, games = {} }) {
   for (const g of groups) if (g.name !== 'International') g.teams.sort((a, b) => (games[b] || 0) - (games[a] || 0));
   return { all, shown, more: all.length - shown.length, groups: groups.filter((g) => g.teams.length) };
 }
+
+// Which competition's charts the page opens on: the international format they played most, or for a league player the
+// league. One with a full career chart is preferred, unless it's a sideline (under half the innings of the main one).
+export function firstChoice(choices, inns, hasChart) {
+  const intl = choices.filter((c) => c.group !== 'Leagues');
+  const pool = [...(intl.length ? intl : choices)].sort((a, b) => inns(b) - inns(a));
+  return pool.find((c) => hasChart(c) && inns(c) * 2 >= inns(pool[0])) || pool[0];
+}
