@@ -22,3 +22,6 @@ export function shortTeam(name = '') {
 
 // "c SPD Smith b MA Starc" -> "c Smith b Starc": initials go, full first names and "de Villiers" stay.
 export const shortHow = (how = '') => how.replace(/\b[A-Z]+ (?=[A-Za-z])/g, '');
+
+// "Sachin Tendulkar" -> "S Tendulkar", so a phone row stays on one line. Initials (MS Dhoni) and single names stay as they are.
+export const initialName = (name = '') => name.replace(/^(\p{Lu})\p{Ll}[\p{L}'’-]* (?=.)/u, '$1 ');

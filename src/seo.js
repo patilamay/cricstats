@@ -126,7 +126,7 @@ const SHORT_SEASONS = {
   cpl: ['2013', '2014'],
 };
 export const completeSeasons = (comp, seasons) => seasons.filter((s) => !SHORT_SEASONS[comp.id]?.includes(s.key));
-export const statsTabs = (comp) => STATS_TABS.filter(([t]) => t !== 'seasons' || isComplete(comp));
+export const statsTabs = (comp) => STATS_TABS.filter(([t]) => isComplete(comp) || (t !== 'seasons' && t !== 'teams'));
 const STATS_TEXT = {
   overview: ['stats and records', 'who leads for runs, wickets, averages, hundreds and catches, with team records'],
   batting: ['batting stats: most runs, averages and centuries', 'most runs, best averages, centuries and highest scores'],
