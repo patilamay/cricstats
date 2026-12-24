@@ -32,6 +32,7 @@ import { fetchHistory } from './history.js';
 import { mergeHistory } from './history-merge.js';
 import { ranks } from './ranks.js';
 import { idSplitter } from './shared-ids.js';
+import { spareIds } from './one-each.js';
 import { acrossFormats, feats } from './feats.js';
 import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
@@ -129,7 +130,9 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
 
   // Attach each Wikipedia player to a Cricsheet id, or give them their own id.
   const byPlayer = new Map(); // site player id -> wiki entry
+  const spare = spareIds(wiki, register, people);
   for (const [cid, w] of wiki) {
+    if (spare.has(cid)) continue;
     const csId = register.get(cid);
     const id = csId && people.has(csId) ? csId : `w${cid}`;
     if (byPlayer.has(id)) continue;
