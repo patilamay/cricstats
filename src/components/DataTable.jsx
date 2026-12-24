@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { places } from '../lists.js';
 import { useNarrow } from '../useNarrow.js';
 
 // columns: { key, label, title?, get(row) -> sortable value, render?(row), text? (left-aligned), desc? (sort high→low first),
 //            under?(row) (on phones: shown under the first column, instead of having its own) }
-export default function DataTable({ rows, columns: allColumns, initialSort, pageSize = 50, rowKey = (r) => r.id, rank = true, caption, emptyText = 'Nothing to show.', noun = 'rows' }) {
+// focus: key of a row to pick out; the table opens on its page and follows it as the sorting changes.
+// above(sort key, focused row): shown over the table.
+export default function DataTable({ rows, columns: allColumns, initialSort, pageSize = 50, rowKey = (r) => r.id, rank = true, caption, emptyText = 'Nothing to show.', noun = 'rows', focus, above }) {
   const [sort, setSort] = useState(initialSort || { key: allColumns[0].key, desc: true });
   const [page, setPage] = useState(0);
   const narrow = useNarrow();
@@ -15,7 +18,6 @@ export default function DataTable({ rows, columns: allColumns, initialSort, page
     ? [allColumns[0], ...allColumns.slice(1).filter((c) => c.key === main), ...allColumns.slice(1).filter((c) => c.key !== main && !c.under)]
     : allColumns;
 
-  useEffect(() => { setPage(0); }, [rows, sort]);
   useEffect(() => { if (initialSort) setSort(initialSort); }, [initialSort && initialSort.key, initialSort && initialSort.desc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const col = allColumns.find((c) => c.key === sort.key) || allColumns[0];
@@ -32,6 +34,23 @@ export default function DataTable({ rows, columns: allColumns, initialSort, page
     });
   }, [rows, col, sort.desc]);
 
+  const at = focus ? sorted.findIndex((r) => String(rowKey(r)) === focus) : -1;
+  const rankOf = useMemo(() => (rank ? places(sorted, col.get) : []), [rank, sorted, col]);
+  useEffect(() => { setPage(at < 0 ? 0 : Math.floor(at / pageSize)); }, [rows, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once, on arrival: bring the row on screen if it's further down.
+  const focusRow = useRef(null);
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current || !focusRow.current) return undefined;
+    const frame = requestAnimationFrame(() => {
+      if (!focusRow.current) return;
+      shown.current = true;
+      const box = focusRow.current.getBoundingClientRect();
+      if (box.bottom > window.innerHeight - 20) window.scrollBy(0, box.top - window.innerHeight / 2);
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const view = sorted.slice(page * pageSize, page * pageSize + pageSize);
 
@@ -41,6 +60,8 @@ export default function DataTable({ rows, columns: allColumns, initialSort, page
   };
 
   return (
+    <>
+    {above && above(sort.key, sorted[at])}
     <div className="table-wrap">
       <table className="data">
         {caption && <caption className="visually-hidden">{caption}</caption>}
@@ -67,8 +88,8 @@ export default function DataTable({ rows, columns: allColumns, initialSort, page
         </thead>
         <tbody>
           {view.map((r, i) => (
-            <tr key={rowKey(r)}>
-              {rank && <td className="num rank">{page * pageSize + i + 1}</td>}
+            <tr key={rowKey(r)} ref={page * pageSize + i === at ? focusRow : undefined} className={page * pageSize + i === at ? 'row-on' : undefined}>
+              {rank && <td className="num rank">{rankOf[page * pageSize + i]}</td>}
               {columns.map((c, k) => (
                 <td key={c.key} className={`${k === 0 ? 'stick ' : ''}${c.text ? 'text' : 'num'}${c.key === sort.key ? ' sorted' : ''}`}>
                   {c.render ? c.render(r) : c.get(r) ?? '–'}
@@ -90,5 +111,6 @@ export default function DataTable({ rows, columns: allColumns, initialSort, page
         </div>
       )}
     </div>
+    </>
   );
 }

@@ -2,20 +2,20 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { date, dec, num } from '../format.js';
 import { playerRecords } from '../records.js';
-import { compWord } from './CareerChart.jsx';
+import { LISTS, compWord, listLink } from '../lists.js';
 import { Team } from './Bits.jsx';
 
-const WHAT = { bat: [['r', 'runs'], ['c100', 'hundreds'], ['c50', 'fifties'], ['ct', 'catches']], bowl: [['wk', 'wickets'], ['w5', 'five-wicket hauls'], ['ct', 'catches']] };
+const WHAT = { bat: ['r', 'c100', 'c50', 'ct'], bowl: ['wk', 'w5', 'ct'] };
 const FEW = 5;
 const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
 const fig = (x, bowl) => (bowl ? `${x.v}/${x.runs}` : `${x.v}${x.no ? '*' : ''}`);
 
 // log: every innings, or undefined when some may be missing (then only the all-time places show). rank: see pipeline/ranks.js.
-export default function Records({ comp, bowl, log, rank = {} }) {
+export default function Records({ id, comp, bowl, log, rank = {} }) {
   const [all, setAll] = useState(false);
   const word = compWord(comp);
   const r = log && playerRecords(log, bowl);
-  const places = WHAT[bowl ? 'bowl' : 'bat'].filter(([k]) => rank[k]);
+  const places = WHAT[bowl ? 'bowl' : 'bat'].filter((k) => rank[k]);
   if (!r && !places.length) return null;
   const unit = bowl ? 'wickets' : 'runs';
   const s = r && r.streak;
@@ -24,7 +24,7 @@ export default function Records({ comp, bowl, log, rank = {} }) {
       <h2 id="p-records">{word} {bowl ? 'bowling' : 'batting'} records</h2>
       {places.length > 0 && (
         <ul className="rec-places" aria-label={`All-time ${word} places`}>
-          {places.map(([k, l]) => <li key={k}>{rank[k] === 1 ? <b>Most</b> : <><b>{nth(rank[k])}</b> most</>} {word} {l} ever</li>)}
+          {places.map((k) => <li key={k}><Link to={listLink(comp, k, id)}><span>{rank[k] === 1 ? <b>Most</b> : <><b>{nth(rank[k])}</b> most</>} {word} {LISTS[k][1]} ever</span><small>See the full list</small></Link></li>)}
         </ul>
       )}
       {r && (

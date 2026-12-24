@@ -1,3 +1,4 @@
+import { compWord } from '../lists.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { date, dec, num, overs } from '../format.js';
@@ -50,7 +51,6 @@ export function ChartFilters({ comps, comp, onComp }) {
   );
 }
 
-export const compWord = (comp) => (comp.group === 'Leagues' ? comp.short : comp.short.replace(/s$/, ''));
 
 const nth = (n) => (n === 1 ? '1st' : '2nd');
 const pct = (a, b) => Math.round((a * 100) / b);

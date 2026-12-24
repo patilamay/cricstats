@@ -5,6 +5,7 @@ import { useData } from '../data.js';
 import { date, dec, num, overs } from '../format.js';
 import { completeSeasons, isComplete, statsSeo, statsTabs } from '../seo.js';
 import { useSeo } from '../useSeo.js';
+import { LISTS, listTitle } from '../lists.js';
 import DataTable from '../components/DataTable.jsx';
 import { useTabScroll } from '../useTabScroll.js';
 import CompPicker from '../components/CompPicker.jsx';
@@ -70,6 +71,21 @@ const fieldingColumns = [
   { key: 'ro', label: 'RO', title: 'Run outs involved in', get: (r) => r.f.ro },
 ];
 
+// From a player's records ("5th most ODI runs ever"): ?sort= is the figure to sort by and ?player= who to pick out.
+function useFocus(comp, view, fallback) {
+  const [search] = useSearchParams();
+  const key = search.get('sort');
+  const focus = search.get('player');
+  const sort = LISTS[key] && LISTS[key][0] === view ? key : fallback;
+  const above = focus && ((by, row) => (
+    <div className="list-head">
+      {LISTS[by] && <h2>{listTitle(comp, by)}</h2>}
+      {row && <p className="muted"><Link to={`/player/${row.id}`}>Back to {row.n}</Link></p>}
+    </div>
+  ));
+  return { initialSort: { key: sort, desc: true }, focus, above };
+}
+
 function PlayerTable({ comp, rows, kind }) {
   const [q, setQ] = useState('');
   const [team, setTeam] = useState('');
@@ -87,7 +103,7 @@ function PlayerTable({ comp, rows, kind }) {
   }, [base, q, team, minInn, field]);
 
   const columns = kind === 'batting' ? battingColumns() : kind === 'bowling' ? bowlingColumns(comp) : fieldingColumns;
-  const initialSort = kind === 'batting' ? { key: 'r', desc: true } : kind === 'bowling' ? { key: 'wk', desc: true } : { key: 'dis', desc: true };
+  const list = useFocus(comp, kind, { batting: 'r', bowling: 'wk', fielding: 'dis' }[kind]);
 
   return (
     <>
@@ -112,7 +128,7 @@ function PlayerTable({ comp, rows, kind }) {
         key={kind}
         rows={filtered}
         columns={columns}
-        initialSort={initialSort}
+        {...list}
         noun="players"
         caption={`${comp.name} ${kind}`}
         emptyText="No players match these filters."
@@ -256,6 +272,7 @@ function AllTime({ comp, view }) {
       && (view === 'batting' || (view === 'bowling' ? r.balls > 0 : r.ct || r.st)));
   }, [data, q, team, minM, view]);
 
+  const list = useFocus(comp, view, { batting: 'r', bowling: 'wk', fielding: 'dis' }[view]);
   if (error) return <p className="notice">All-time figures could not be loaded.</p>;
   if (!data) return <p className="loading">Loading all-time figures…</p>;
 
@@ -292,7 +309,6 @@ function AllTime({ comp, view }) {
     src,
   ];
   const columns = { batting, bowling, fielding }[view];
-  const initialSort = { batting: { key: 'r', desc: true }, bowling: { key: 'wk', desc: true }, fielding: { key: 'dis', desc: true } }[view];
 
   return (
     <>
@@ -311,7 +327,7 @@ function AllTime({ comp, view }) {
         key={view}
         rows={rows}
         columns={columns}
-        initialSort={initialSort}
+        {...list}
         noun="players"
         caption={`${comp.name} all-time ${view}`}
         emptyText="No players match these filters."
