@@ -1,138 +1,143 @@
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useData } from '../data.js';
-import { date, dec } from '../format.js';
+import { date, dec, overs } from '../format.js';
 import { useComp } from '../App.jsx';
 import { NOT_FOUND, matchSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
-import { CompLabel, PlayerLink, Team } from '../components/Bits.jsx';
+import { initialName, shortHow } from '../shortNames.js';
+import { useNarrow } from '../useNarrow.js';
+import { PlayerLink, Team } from '../components/Bits.jsx';
 
 const cricinfo = (id) => `https://www.espncricinfo.com/ci/engine/match/${id}.html`;
 
-function Innings({ inn, ballsOnly }) {
-  const ex = inn.extras;
-  const extrasTotal = ex.b + ex.lb + ex.w + ex.nb + ex.p;
-  const parts = [ex.b && `b ${ex.b}`, ex.lb && `lb ${ex.lb}`, ex.w && `w ${ex.w}`, ex.nb && `nb ${ex.nb}`, ex.p && `pen ${ex.p}`].filter(Boolean).join(', ');
-  const title = `${inn.team}${inn.superOver ? ' (Super Over)' : ''}`;
-  const allOut = inn.wkts >= 10;
-  const total = `${inn.runs}${allOut ? '' : `/${inn.wkts}`}${inn.declared ? 'd' : ''}`;
+const totalOf = (runs, wkts, declared) => `${runs}${wkts != null && wkts < 10 ? `/${wkts}` : ''}${declared ? 'd' : ''}`;
+const ORDER = ['first', 'second'];
 
+// Ball-by-ball scorecards and Wikipedia's, in one shape: a list of innings, each with its batting and bowling.
+function inningsOf(m) {
+  const balls = m.bpo === 5;
+  const list = m.hist
+    ? (m.full || m.innings).map((i) => ({
+      team: i.team, total: m.full ? totalOf(i.total, i.wkts, i.declared) : i.total, length: i.overs && `${i.overs} overs`, summary: !m.full,
+      bat: i.bat.filter((b) => !b.dnb), extras: i.extras, bowl: i.bowl.map((w) => ({ ...w, wkts: w.wkts ?? w.w, runs: w.runs ?? w.r })),
+    }))
+    : m.innings.filter((i) => !i.forfeited).map((i) => {
+      const e = i.extras;
+      return {
+        team: i.team, so: i.superOver, total: totalOf(i.runs, i.superOver ? null : i.wkts, i.declared), length: balls ? `${i.balls} balls` : `${i.overs} over${i.overs === '1' || i.overs === 1 ? '' : 's'}`, fow: i.fow,
+        bat: i.batting.map((b) => ({ ...b, no: !b.out, sr: b.balls ? dec((b.runs * 100) / b.balls, 1) : null })),
+        extras: e.b + e.lb + e.w + e.nb + e.p, extrasText: [e.b && `b ${e.b}`, e.lb && `lb ${e.lb}`, e.w && `w ${e.w}`, e.nb && `nb ${e.nb}`, e.p && `pen ${e.p}`].filter(Boolean).join(', '),
+        bowl: i.bowling.map((w) => ({ ...w, overs: overs(w.balls, balls), econ: w.balls ? dec((w.runs * 6) / w.balls) : null })),
+      };
+    });
+  const twice = list.filter((i) => !i.so).length > 2;
+  const seen = {};
+  return list.map((i) => {
+    if (i.so) return { ...i, name: `${i.team}, Super Over` };
+    seen[i.team] = (seen[i.team] || 0) + 1;
+    return { ...i, name: twice ? `${i.team}, ${ORDER[seen[i.team] - 1]} innings` : i.team };
+  });
+}
+
+// Runs first, then the quicker of two level scores; for bowlers, wickets then fewest runs.
+function best(list) {
+  const main = list.filter((i) => !i.so);
+  const bat = main.flatMap((i) => i.bat).filter((b) => b.runs > 0).sort((a, b) => b.runs - a.runs || (a.balls ?? 1e9) - (b.balls ?? 1e9))[0];
+  const bowl = main.flatMap((i) => i.bowl).filter((w) => w.wkts > 0).sort((a, b) => b.wkts - a.wkts || a.runs - b.runs)[0];
+  return { bat, bowl };
+}
+
+// "c Jitesh Sharma b Bhuvneshwar Kumar" -> "c J Sharma b B Kumar", so it fits one line on a phone.
+const phoneHow = (how) => how.split(/(^c |^b |^st |^lbw b | b )/).map(initialName).join('');
+
+const cell = (v) => (v == null ? '–' : v);
+function Card({ inn, ballsOnly }) {
+  const narrow = useNarrow();
+  const has = (rows, k) => rows.some((r) => r[k] != null);
+  const batCols = [['balls', 'B'], ['fours', '4s'], ['sixes', '6s'], ['sr', 'SR']].filter(([k]) => has(inn.bat, k));
+  const bowlCols = [['maidens', 'M'], ['runs', 'R'], ['wkts', 'W'], ['econ', 'Econ']].filter(([k]) => has(inn.bowl, k));
   return (
-    <section className="innings">
-      <div className="innings-head">
-        <h2>{title}</h2>
-        <p className="innings-total"><strong>{total}</strong> <span className="muted">({ballsOnly ? `${inn.balls} balls` : `${inn.overs} ov`})</span></p>
-      </div>
-      <div className="table-wrap">
-        <table className="data scorecard">
-          <thead>
-            <tr><th className="text stick" scope="col">Batter</th><th className="text how" scope="col"><span className="visually-hidden">How out</span></th><th className="num" scope="col">R</th><th className="num" scope="col">B</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th><th className="num" scope="col">SR</th></tr>
-          </thead>
+    <div className="mc-grid">
+      <div>
+        <table className="mc-table">
+          <thead><tr><th scope="col">{inn.summary ? 'Top scorers' : 'Batting'}</th><th scope="col">R</th>{batCols.map(([k, l]) => <th key={k} scope="col">{l}</th>)}</tr></thead>
           <tbody>
-            {inn.batting.map((b) => (
-              <tr key={b.id}>
-                <td className="text stick"><PlayerLink id={b.id} name={b.name} />{b.how && <span className="under">{b.how}</span>}</td>
-                <td className="text how">{b.how}</td>
-                <td className="num strong">{b.runs}</td><td className="num">{b.balls}</td>
-                <td className="num">{b.fours}</td><td className="num">{b.sixes}</td>
-                <td className="num">{b.balls ? dec((b.runs * 100) / b.balls) : '–'}</td>
+            {inn.bat.map((b, i) => (
+              <tr key={i}>
+                <td><PlayerLink id={b.id} name={b.name} />{b.how && <span className="mc-how">{narrow ? phoneHow(shortHow(b.how)) : shortHow(b.how)}</span>}</td>
+                <td className="mc-main">{cell(b.runs)}{b.no && !b.how?.startsWith('not out') ? '*' : ''}</td>{batCols.map(([k]) => <td key={k}>{cell(b[k])}</td>)}
               </tr>
             ))}
-            <tr className="sub-row"><td className="text stick">Extras{parts && <span className="under">{parts}</span>}</td><td className="text how">{parts}</td><td className="num">{extrasTotal}</td><td colSpan={4} /></tr>
+            {inn.extras != null && <tr className="mc-extras"><td>Extras{inn.extrasText && <span className="mc-how">{inn.extrasText}</span>}</td><td>{inn.extras}</td>{batCols.length > 0 && <td colSpan={batCols.length} />}</tr>}
           </tbody>
         </table>
       </div>
-      {inn.fow && inn.fow.length > 0 && (
-        <p className="fow"><span className="fow-label">Fall of wickets:</span> {inn.fow.map((f) => `${f.runs}-${f.wkt} (${f.batter}, ${f.over})`).join('; ')}</p>
-      )}
-      <div className="table-wrap">
-        <table className="data scorecard">
-          <thead>
-            <tr><th className="text stick" scope="col">Bowler</th><th className="num" scope="col">{ballsOnly ? 'B' : 'O'}</th><th className="num" scope="col">M</th><th className="num" scope="col">R</th><th className="num" scope="col">W</th><th className="num" scope="col">Econ</th><th className="num" scope="col">Wd</th><th className="num" scope="col">Nb</th></tr>
-          </thead>
-          <tbody>
-            {inn.bowling.map((w) => (
-              <tr key={w.id}>
-                <td className="text stick"><PlayerLink id={w.id} name={w.name} /></td>
-                <td className="num">{ballsOnly ? w.balls : `${Math.floor(w.balls / 6)}${w.balls % 6 ? `.${w.balls % 6}` : ''}`}</td>
-                <td className="num">{w.maidens}</td><td className="num">{w.runs}</td><td className="num strong">{w.wkts}</td>
-                <td className="num">{w.balls ? dec((w.runs * 6) / w.balls) : '–'}</td>
-                <td className="num">{w.wides}</td><td className="num">{w.noballs}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div>
+        {inn.bowl.length > 0 && (
+          <table className="mc-table">
+            <thead><tr><th scope="col">{inn.summary ? 'Top bowling' : 'Bowling'}</th><th scope="col">{ballsOnly ? 'B' : 'O'}</th>{bowlCols.map(([k, l]) => <th key={k} scope="col">{l}</th>)}</tr></thead>
+            <tbody>{inn.bowl.map((w, i) => <tr key={i}><td><PlayerLink id={w.id} name={w.name} /></td><td>{cell(w.overs)}</td>{bowlCols.map(([k]) => <td key={k} className={k === 'wkts' ? 'mc-main' : undefined}>{cell(w[k])}</td>)}</tr>)}</tbody>
+          </table>
+        )}
+        {inn.fow?.length > 0 && (
+          <details className="mc-fow">
+            <summary>Fall of wickets</summary>
+            <ol>{inn.fow.map((f) => <li key={f.wkt}><b>{f.runs}/{f.wkt}</b> {f.batter} <span className="muted">{f.over} ov</span></li>)}</ol>
+          </details>
+        )}
       </div>
-    </section>
+    </div>
   );
 }
 
-// Matches without ball-by-ball data: a summary scorecard from Wikipedia (innings totals and top
-// performers), or the full scorecard where Wikipedia records one.
-function HistoryMatch({ m }) {
-  const perf = (b) => <><PlayerLink id={b.id} name={b.name} /> {b.runs}{b.no ? '*' : ''}{b.balls != null ? <span className="muted"> ({b.balls})</span> : null}</>;
-  // m.rev: the exact version used, for articles that no longer have the scorecard
-  const wikiUrl = m.rev ? `https://en.wikipedia.org/w/index.php?oldid=${m.rev}` : m.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(m.article.replace(/ /g, '_'))}` : null;
+function Scorecard({ m, comp }) {
+  const list = useMemo(() => inningsOf(m), [m]);
+  const [at, setAt] = useState(0);
+  const inn = list[at];
+  const { bat, bowl } = best(list);
+  const pom = m.hist ? m.pomText?.replace(/ \([A-Z][A-Za-z]*\)/g, '') : m.pom.length > 0 && m.pom.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<PlayerLink id={p.id} name={p.name} /></span>);
+  const won = m.outcome?.winner || m.teams.find((t) => m.result?.startsWith(`${t} won`));
+  const wiki = m.rev ? `https://en.wikipedia.org/w/index.php?oldid=${m.rev}` : m.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(m.article.replace(/ /g, '_'))}` : null;
+  const toss = m.hist ? m.toss : m.toss && `${m.toss.winner} won the toss and chose to ${m.toss.decision}.`;
+  const facts = [
+    pom && ['Player of the match', pom],
+    bat && ['Top score', <><PlayerLink id={bat.id} name={bat.name} /> <b>{bat.runs}{bat.no ? '*' : ''}</b>{bat.balls != null && <span className="muted"> ({bat.balls})</span>}</>],
+    bowl && ['Best bowling', <><PlayerLink id={bowl.id} name={bowl.name} /> <b>{bowl.wkts}/{bowl.runs}</b></>],
+  ].filter(Boolean);
   return (
     <div className="page match-page">
-      <header className="match-head">
-        <p className="match-meta"><CompLabel id={m.c} /></p>
-        <h1>{m.teams.join(' v ')}</h1>
-        <p className="match-result">{m.result || 'Result not recorded'}</p>
-        <p className="muted">{date(m.date)}{m.venue ? `, ${m.venue}` : ''}</p>
-        <p className="muted">
-          {m.toss && `${m.toss} `}
-          {m.pomText && <>Player of the match: {m.pomText}. </>}
-          {m.umpires && <>Umpires: {m.umpires}.</>}
+      <header className="stats-band mc-band">
+        <p className="mc-meta">
+          <Link to={`/stats/${m.c}`}>{comp ? comp.name : m.c}</Link>
+          {m.event && m.event !== comp?.name && <span>{m.event}</span>}
+          {m.stage && <span>{m.stage}</span>}
+          <span>{date(m.date, !m.endDate || m.endDate === m.date)}{m.endDate && m.endDate !== m.date ? ` to ${date(m.endDate)}` : ''}</span>
+          {m.venue && <span>{m.venue}</span>}
         </p>
-      </header>
-
-      {m.full ? m.full.map((inn, k) => (
-        <section className="innings" key={k}>
-          <div className="innings-head">
-            <h2><Team name={inn.team} /></h2>
-            <p className="innings-total"><strong>{inn.total}{inn.wkts != null && inn.wkts < 10 ? `/${inn.wkts}` : ''}{inn.declared ? 'd' : ''}</strong> {inn.overs && <span className="muted">({inn.overs} ov)</span>}</p>
-          </div>
-          <div className="table-wrap">
-            <table className="data scorecard">
-              <thead><tr><th className="text stick" scope="col">Batter</th><th className="text how" scope="col"><span className="visually-hidden">How out</span></th><th className="num" scope="col">R</th><th className="num" scope="col">B</th><th className="num" scope="col">4s</th><th className="num" scope="col">6s</th></tr></thead>
-              <tbody>
-                {inn.bat.map((b, i) => (
-                  <tr key={i}><td className="text stick"><PlayerLink id={b.id} name={b.name} />{b.how && <span className="under">{b.how}</span>}</td><td className="text how">{b.how}</td><td className="num strong">{b.runs ?? '–'}</td><td className="num">{b.balls ?? '–'}</td><td className="num">{b.fours ?? '–'}</td><td className="num">{b.sixes ?? '–'}</td></tr>
-                ))}
-                {inn.extras != null && <tr className="sub-row"><td className="text stick">Extras</td><td className="how" /><td className="num">{inn.extras}</td><td colSpan={3} /></tr>}
-              </tbody>
-            </table>
-          </div>
-          {inn.bowl.length > 0 && (
-            <div className="table-wrap">
-              <table className="data scorecard">
-                <thead><tr><th className="text stick" scope="col">Bowler</th><th className="num" scope="col">O</th><th className="num" scope="col">M</th><th className="num" scope="col">R</th><th className="num" scope="col">W</th></tr></thead>
-                <tbody>{inn.bowl.map((w, i) => <tr key={i}><td className="text stick"><PlayerLink id={w.id} name={w.name} /></td><td className="num">{w.overs ?? '–'}</td><td className="num">{w.maidens ?? '–'}</td><td className="num">{w.runs ?? '–'}</td><td className="num strong">{w.wkts ?? '–'}</td></tr>)}</tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )) : (
-        <section className="summary-card" aria-label="Summary scorecard">
-          {m.innings.map((inn, k) => (
-            <div className="summary-inn" key={k}>
-              <div className="summary-total">
-                <span className="summary-team"><Team name={inn.team} /></span>
-                <span className="summary-score">{inn.total}{inn.overs ? <span className="muted"> ({inn.overs} ov)</span> : null}</span>
-              </div>
-              <div className="summary-perf">
-                {inn.bat.length > 0 && <p><span className="perf-label">Top scorers</span> <span>{inn.bat.map((b, i) => <span key={i} className="perf">{perf(b)}</span>)}</span></p>}
-                {inn.bowl.length > 0 && <p><span className="perf-label">Top bowling</span> <span>{inn.bowl.map((w, i) => <span key={i} className="perf"><PlayerLink id={w.id} name={w.name} /> {w.w}/{w.r}</span>)}</span></p>}
-              </div>
+        <h1 className="visually-hidden">{m.teams.join(' v ')}</h1>
+        <div className="mc-board" role="group" aria-label="Innings">
+          {m.teams.map((t) => (
+            <div key={t} className={`mc-team${won && won !== t ? ' lost' : ''}`}>
+              <span className="mc-name"><Team name={t} /></span>
+              <span className="mc-scores">
+                {list.map((i, k) => i.team === t && <button key={k} type="button" className={k === at ? 'on' : ''} aria-pressed={k === at} aria-label={`${i.name}: ${i.total}. Show scorecard`} onClick={() => setAt(k)}>{i.total}{i.so && <small>SO</small>}</button>)}
+              </span>
             </div>
           ))}
+        </div>
+        <p className="mc-result">{m.result || 'Result not recorded'}</p>
+      </header>
+      {facts.length > 0 && <dl className="mc-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      {inn && (
+        <section>
+          <h2 className="mc-title">{inn.name} <span>{inn.total}</span>{inn.length && <small>{inn.length}</small>}</h2>
+          <Card inn={inn} ballsOnly={m.bpo === 5} />
         </section>
       )}
-
-      <p className="muted source-note">
-        {m.full ? 'Full scorecard' : 'Summary scorecard: innings totals and top performers'} from{' '}
-        {wikiUrl ? <a href={wikiUrl}>Wikipedia</a> : 'Wikipedia'} (CC BY-SA 4.0). Ball-by-ball records don't exist for this match.
-        {m.cricinfo && <> <a href={cricinfo(m.cricinfo)}>Full scorecard on ESPNcricinfo</a></>}
+      <p className="muted mc-foot">
+        {toss && <span>{toss}</span>}{m.umpires && <span>Umpires: {m.umpires}.</span>}
+        <span>{m.hist ? <>Scores from {wiki ? <a href={wiki}>Wikipedia</a> : 'Wikipedia'} (CC BY-SA 4.0).</> : 'Scores from Cricsheet.'} <a href={cricinfo(m.cricinfo || m.id)}>{m.hist && !m.full ? 'Full scorecard on ESPNcricinfo' : 'On ESPNcricinfo'}</a></span>
       </p>
     </div>
   );
@@ -153,25 +158,5 @@ export default function Match() {
     );
   }
   if (!m) return <div className="page"><p className="loading">Loading scorecard…</p></div>;
-  if (m.hist) return <HistoryMatch m={m} />;
-
-  const ballsOnly = m.bpo === 5;
-  return (
-    <div className="page match-page">
-      <header className="match-head">
-        <p className="match-meta"><CompLabel id={m.c} />{m.event && m.event !== m.teams.join(' v ') && <span>{m.event}</span>}{m.stage && <span>{m.stage}</span>}</p>
-        <h1>{m.teams.join(' v ')}</h1>
-        <p className="match-result">{m.result}</p>
-        <p className="muted">
-          {date(m.date)}{m.endDate && m.endDate !== m.date ? ` to ${date(m.endDate)}` : ''}{m.venue ? `, ${m.venue}` : ''}
-        </p>
-        <p className="muted">
-          {m.toss && `${m.toss.winner} won the toss and chose to ${m.toss.decision}. `}
-          {m.pom.length > 0 && <>Player of the match: {m.pom.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<PlayerLink id={p.id} name={p.name} /></span>)}</>}
-        </p>
-      </header>
-      {m.innings.filter((i) => !i.forfeited).map((inn, i) => <Innings key={i} inn={inn} ballsOnly={ballsOnly} />)}
-      <p className="muted source-note">Ball-by-ball data from Cricsheet. <a href={cricinfo(m.id)}>This match on ESPNcricinfo</a></p>
-    </div>
-  );
+  return <Scorecard key={m.id} m={m} comp={comp} />;
 }
