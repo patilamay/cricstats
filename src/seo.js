@@ -106,7 +106,7 @@ export function seriesSeo(s) {
   };
 }
 
-const STATS_TABS = [
+export const STATS_TABS = [
   ['batting', 'Batting'],
   ['bowling', 'Bowling'],
   ['fielding', 'Fielding'],

@@ -101,7 +101,20 @@ test('season tables are hidden where matches lack full player data', (t) => {
   assert.ok(has(COMPS[1]));
   assert.deepEqual(completeSeasons({ id: 'wbbl' }, [{ key: '2018/19' }, { key: '2015/16' }]).map((x) => x.key), ['2018/19']);
   const read = build(t, { ...DATA, 'meta.json': { ...DATA['meta.json'], competitions: [tests, COMPS[1]] } });
-  assert.throws(() => read('stats/test-m/seasons.html'), /ENOENT/);
+  assert.match(read('stats/test-m/seasons.html'), /rel="canonical" href="https:\/\/example\.test\/cricstats\/stats\/test-m"/); // it was public once
+  assert.doesNotMatch(read('sitemap-pages.xml'), /test-m\/seasons/);
   assert.doesNotMatch(read('stats/test-m.html'), /test-m\/seasons/);
   assert.match(read('stats/ipl.html'), /ipl\/seasons/);
+});
+
+test('addresses that moved, and a trailing slash, forward to the real page', (t) => {
+  const read = build(t, DATA);
+  const to = (file) => /http-equiv="refresh" content="0; url=([^"]+)"/.exec(read(file))?.[1];
+  assert.equal(to('stats.html'), `${SITE_URL}/stats/test-m`);
+  assert.equal(to('stats/index.html'), `${SITE_URL}/stats/test-m`);
+  assert.equal(to('glossary/index.html'), `${SITE_URL}/glossary`);
+  assert.equal(to('stats/ipl/index.html'), `${SITE_URL}/stats/ipl`);
+  assert.equal(to('stats/ipl/seasons.html'), undefined); // a real page
+  assert.equal(to('index.html'), undefined);
+  assert.doesNotMatch(read('sitemap-pages.xml'), /index\.html|glossary\/|\/stats</); // forwarding pages aren't listed
 });

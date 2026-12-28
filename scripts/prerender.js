@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { date, num } from '../src/format.js';
 import {
-  DEFAULT_SITE_URL, NOT_FOUND, PAGES, inningsLine, matchInnings, matchSeo, pageSeo,
+  DEFAULT_SITE_URL, NOT_FOUND, PAGES, STATS_TABS, inningsLine, matchInnings, matchSeo, pageSeo,
   playerLines, playerName, playerSeo, seriesName, seriesSeo, statsSeo, statsTabs,
 } from '../src/seo.js';
 
@@ -34,6 +34,13 @@ export function renderPage(template, seo, body, siteUrl) {
   return swap(html, /<div id="root"><\/div>/, `<div id="root">${body}</div>`);
 }
 
+// GitHub Pages can't redirect, but search engines treat a page that forwards at once, with a canonical
+// link, as a permanent redirect. Used for addresses that moved, so they aren't reported as "Not found".
+export function forwardPage(to) {
+  const url = esc(to);
+  return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8" />\n<title>This page has moved | CricStats</title>\n<link rel="canonical" href="${url}" />\n<meta http-equiv="refresh" content="0; url=${url}" />\n</head>\n<body><p>This page has moved to <a href="${url}">${url}</a>.</p></body>\n</html>\n`;
+}
+
 export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log }) {
   const site = siteUrl.replace(/\/$/, '');
   const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
@@ -52,6 +59,13 @@ export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log 
   const page = (map, seo, body, lastmod) => {
     write(seo.path === '/' ? 'index.html' : `${seo.path.slice(1)}.html`, seo, body);
     maps[map].push([site + seo.path, lastmod]);
+  };
+
+  const forward = (from, to) => {
+    const dest = path.join(dist, from);
+    if (fs.existsSync(dest)) return; // a real page always wins
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, forwardPage(site + to));
   };
 
   // Unknown addresses: still the app (it may know better), but marked as not a page.
@@ -110,6 +124,15 @@ export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log 
       // The app also links to /stats/x/batting; its canonical tag points back to /stats/x.
       if (tab === 'batting') write(`stats/${c.id}/batting.html`, seo, view(c.name, p(seo.description), main, nav));
     }
+  }
+
+  // Addresses that moved. A stats tab can be hidden after search engines have seen it, as Seasons was for internationals.
+  for (const from of ['stats.html', 'stats/index.html']) forward(from, `/stats/${competitions[0].id}`);
+  for (const c of competitions) for (const [tab] of STATS_TABS) forward(`stats/${c.id}/${tab}.html`, `/stats/${c.id}`);
+  // "/glossary/" is "/glossary". Only for these pages: people don't type the others by hand.
+  for (const [url] of maps.pages) {
+    const to = url.slice(site.length);
+    if (to !== '/') forward(`${to.slice(1)}/index.html`, to);
   }
 
   // Players

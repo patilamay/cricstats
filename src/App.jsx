@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useData } from './data.js';
 import Header from './components/Header.jsx';
 import { AuthProvider } from './auth.jsx';
@@ -63,6 +63,7 @@ export default function App() {
         ) : (
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/stats" element={<Navigate to="/stats/test-m" replace />} />
             <Route path="/stats/:comp" element={<Stats />} />
             <Route path="/stats/:comp/:tab" element={<Stats />} />
             <Route path="/players" element={<Players />} />
