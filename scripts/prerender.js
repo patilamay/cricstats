@@ -127,7 +127,7 @@ export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log 
   }
 
   // Addresses that moved. A stats tab can be hidden after search engines have seen it, as Seasons was for internationals.
-  forward('stats.html', `/stats/${competitions[0].id}`);
+  for (const from of ['stats.html', 'stats/index.html']) forward(from, `/stats/${competitions[0].id}`);
   for (const c of competitions) for (const [tab] of STATS_TABS) forward(`stats/${c.id}/${tab}.html`, `/stats/${c.id}`);
   // "/glossary/" is "/glossary". Only for these pages: people don't type the others by hand.
   for (const [url] of maps.pages) {

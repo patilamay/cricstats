@@ -111,6 +111,7 @@ test('addresses that moved, and a trailing slash, forward to the real page', (t)
   const read = build(t, DATA);
   const to = (file) => /http-equiv="refresh" content="0; url=([^"]+)"/.exec(read(file))?.[1];
   assert.equal(to('stats.html'), `${SITE_URL}/stats/test-m`);
+  assert.equal(to('stats/index.html'), `${SITE_URL}/stats/test-m`);
   assert.equal(to('glossary/index.html'), `${SITE_URL}/glossary`);
   assert.equal(to('stats/ipl/index.html'), `${SITE_URL}/stats/ipl`);
   assert.equal(to('stats/ipl/seasons.html'), undefined); // a real page
