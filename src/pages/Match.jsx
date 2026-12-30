@@ -5,6 +5,7 @@ import { useComp } from '../App.jsx';
 import { NOT_FOUND, matchSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { CompLabel, PlayerLink, Team } from '../components/Bits.jsx';
+import Pending from '../components/Pending.jsx';
 
 const cricinfo = (id) => `https://www.espncricinfo.com/ci/engine/match/${id}.html`;
 
@@ -144,6 +145,7 @@ export default function Match() {
   const comp = useComp(m && m.c);
   useSeo(m ? matchSeo(m, comp) : error && error.message === 'not-found' ? NOT_FOUND : null);
 
+  if (error && error.message !== 'not-found') return <Pending page error>This scorecard could not be loaded. Check your connection and reload the page.</Pending>;
   if (error) {
     return (
       <div className="page">
@@ -152,7 +154,7 @@ export default function Match() {
       </div>
     );
   }
-  if (!m) return <div className="page"><p className="loading">Loading scorecard…</p></div>;
+  if (!m) return <Pending page>Loading scorecard…</Pending>;
   if (m.hist) return <HistoryMatch m={m} />;
 
   const ballsOnly = m.bpo === 5;

@@ -17,6 +17,7 @@ import { careerFigures } from '../claims.js';
 import Records from '../components/Records.jsx';
 import Shirt from '../components/Shirt.jsx';
 import Avatar, { commonsPage } from '../components/Avatar.jsx';
+import Pending from '../components/Pending.jsx';
 
 // Keyed by player, so the chart and table choices start fresh for each one.
 export default function Player() {
@@ -61,8 +62,8 @@ function PlayerPage({ id }) {
   const { data: form, error: formError } = useData(wantForm ? `form/${id}.json` : null);
   useSeo(data && (data[id] ? playerSeo(id, data[id], meta.competitions) : NOT_FOUND));
 
-  if (error) return <div className="page"><p className="notice">This player could not be loaded. <Link to="/players">Search for a player</Link></p></div>;
-  if (!data) return <div className="page"><p className="loading">Loading player…</p></div>;
+  if (error) return <Pending page error>This player could not be loaded. <Link to="/players">Search for a player</Link></Pending>;
+  if (!data) return <Pending page>Loading player…</Pending>;
   const p = data[id];
   if (!p) return <div className="page"><h1>Player not found</h1><p>There is no player with this ID. <Link to="/players">Search for a player</Link></p></div>;
 

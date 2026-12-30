@@ -6,6 +6,7 @@ import { NOT_FOUND, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
 import { CompTag, ResultItem, ResultsTabs, dayLabel, spanLabel } from '../components/ResultItem.jsx';
+import Pending from '../components/Pending.jsx';
 
 // Results → Series: every tour and tournament across all years (results/series.json), searchable.
 // Major series (ICC events, leagues, full members) show by default; qualifiers and smaller tours
@@ -102,8 +103,8 @@ function SeriesList() {
         </div>
       </div>
 
-      {error ? <p className="notice">The series list isn't available yet. It's built with the daily data refresh; meanwhile the <Link to="/results">Latest</Link> tab has every match.</p>
-        : !data ? <p className="loading">Loading series…</p>
+      {error ? <Pending error>The series list isn't available yet. It's built with the daily data refresh; meanwhile the <Link to="/results">Latest</Link> tab has every match.</Pending>
+        : !data ? <Pending>Loading series…</Pending>
           : !rows.length ? (
             <p className="notice">No series match{q ? ` “${q}”` : ''}{y ? ` in ${y}` : ''}.{' '}
               {!all && minor.length ? <button type="button" className="link-btn" onClick={() => set({ all: '1' })}>Show smaller series too</button>
@@ -158,8 +159,8 @@ function SeriesPage({ id }) {
     return () => { live = false; };
   }, [s, id]);
 
-  if (error) return <div className="page"><p className="notice">Series could not be loaded. <Link to="/series">All series</Link></p></div>;
-  if (!data) return <div className="page"><p className="loading">Loading series…</p></div>;
+  if (error) return <Pending page error>Series could not be loaded. <Link to="/series">All series</Link></Pending>;
+  if (!data) return <Pending page>Loading series…</Pending>;
   if (!s) return <div className="page"><p className="notice">We couldn't find that series. <Link to="/series">Browse all series</Link></p></div>;
 
   const days = [];
