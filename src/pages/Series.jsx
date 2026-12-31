@@ -5,14 +5,15 @@ import { load, useData } from '../data.js';
 import { NOT_FOUND, counted, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
-import { CompTag, ResultItem, ResultsTabs, dayLabel, spanLabel } from '../components/ResultItem.jsx';
+import FiltersButton from '../components/FiltersButton.jsx';
+import { CompTag, ResultBox, ResultsTabs, spanLabel } from '../components/ResultItem.jsx';
 import Pending from '../components/Pending.jsx';
 
 // Results → Series: every tour and tournament across all years (results/series.json), searchable.
 // Major series (ICC events, leagues, full members) show by default; qualifiers and smaller tours
 // are one click away. Each series opens /series/:id with its matches, read from the year files.
 
-const STEP = 60;
+const STEP = 30;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -62,6 +63,7 @@ function SeriesList() {
   }, [data, q, g, y]);
   const rows = all ? [...major, ...minor].sort((a, b) => b.to.localeCompare(a.to)) : major;
 
+  const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(STEP);
   useEffect(() => { setLimit(STEP); }, [q, g, y, all]);
   const visible = rows.slice(0, limit);
@@ -74,8 +76,11 @@ function SeriesList() {
 
   return (
     <div className="page results-page">
-      <h1>Results</h1>
-      <ResultsTabs />
+      <div className="res-top">
+        <h1>Results</h1>
+        <ResultsTabs />
+        <FiltersButton open={open} onToggle={() => setOpen(!open)} n={(y ? 1 : 0) + (all ? 1 : 0)} controls="res-filters" />
+      </div>
       <div className="res-filters">
         <div className="ser-search">
           <label htmlFor="ser-q" className="visually-hidden">Search series</label>
@@ -87,7 +92,7 @@ function SeriesList() {
             <button key={x.key} type="button" className={g === x.key ? 'on' : ''} aria-pressed={g === x.key} onClick={() => set({ g: x.key })}>{x.name}</button>
           ))}
         </div>
-        <div className="res-controls filters">
+        <div id="res-filters" className={`res-controls filters${open ? ' open' : ''}`}>
           <label className="narrow"><span>Year</span>
             <select value={y} onChange={(e) => set({ y: e.target.value })}>
               <option value="">Any year</option>
@@ -163,11 +168,6 @@ function SeriesPage({ id }) {
   if (!data) return <Pending page>Loading series…</Pending>;
   if (!s) return <div className="page"><p className="notice">We couldn't find that series. <Link to="/series">Browse all series</Link></p></div>;
 
-  const days = [];
-  for (const m of matches || []) {
-    const last = days[days.length - 1];
-    if (last && last.date === m.date) last.items.push(m); else days.push({ date: m.date, items: [m] });
-  }
   const leagues = s.c.filter((cid) => /league/i.test(compById[cid]?.group || ''));
 
   return (
@@ -185,16 +185,7 @@ function SeriesPage({ id }) {
         {leagues.length > 0 && <p className="muted ser-links">{leagues.map((cid) => <Link key={cid} to={`/stats/${cid}/seasons`}>{compById[cid].name}: season stats</Link>)}</p>}
       </header>
       {!matches ? <p className="loading">Loading matches…</p> : (
-        <>
-          {days.map((d) => (
-            <Fragment key={d.date}>
-              <h2 className="res-day">{dayLabel(d.date, { relative: false })}</h2>
-              <ul className="res-list">
-                {d.items.map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={s.c.length > 1} showSeries={false} />)}
-              </ul>
-            </Fragment>
-          ))}
-        </>
+        <ResultBox matches={matches} compOf={(m) => (s.c.length > 1 ? compById[m.c] : null)} showSeries={false} relative={false} />
       )}
     </div>
   );

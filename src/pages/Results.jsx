@@ -1,21 +1,22 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
 import Combobox from '../components/Combobox.jsx';
-import { ResultItem, ResultsTabs, dayLabel } from '../components/ResultItem.jsx';
+import FiltersButton from '../components/FiltersButton.jsx';
+import { ResultBox, ResultsTabs } from '../components/ResultItem.jsx';
 import { pageSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import Pending from '../components/Pending.jsx';
 
-// Results → Latest: every match, newest first, grouped by day. No filter is applied unless the
+// Results → Latest: every match, newest first. No filter is applied unless the
 // visitor picks it; picked filters show as removable chips. Filters live in the address:
 // ?g=<group> &c=<competition> &team=<name> &y=<year>.
 // Data: results/years.json + results/<year>.json (every competition); falls back to recent.json.
 // Without a year, the newest year loads first and older years load as you ask for more.
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const STEP = 120;
+const STEP = 30;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -79,6 +80,7 @@ export default function Results() {
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => ({ value: t, label: t }));
   }, [byComp]);
 
+  const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(STEP);
   useEffect(() => { setLimit(STEP); }, [g, c, team, y]);
 
@@ -89,11 +91,6 @@ export default function Results() {
   }, [matches, team, y, olderYear, shown.length, extra]);
 
   const visible = shown.slice(0, limit);
-  const days = [];
-  for (const m of visible) {
-    const last = days[days.length - 1];
-    if (last && last.date === m.date) last.items.push(m); else days.push({ date: m.date, items: [m] });
-  }
   const months = [];
   if (y) {
     for (const m of shown) {
@@ -129,8 +126,11 @@ export default function Results() {
 
   return (
     <div className="page results-page">
-      <h1>Results</h1>
-      <ResultsTabs />
+      <div className="res-top">
+        <h1>Results</h1>
+        <ResultsTabs />
+        <FiltersButton open={open} onToggle={() => setOpen(!open)} n={[c, team, y].filter(Boolean).length} controls="res-filters" />
+      </div>
 
       <div className="res-filters">
         <div className="chip-row" role="group" aria-label="Competitions">
@@ -139,7 +139,7 @@ export default function Results() {
             <button key={x.key} type="button" className={g === x.key ? 'on' : ''} aria-pressed={g === x.key} onClick={() => set({ g: x.key, c: '' })}>{x.name}</button>
           ))}
         </div>
-        <div className="res-controls filters">
+        <div id="res-filters" className={`res-controls filters${open ? ' open' : ''}`}>
           {g && (
             <label><span>Competition</span>
               <select value={c} onChange={(e) => set({ c: e.target.value })}>
@@ -170,7 +170,7 @@ export default function Results() {
           )}
         </div>
         <div className="res-summary" role="status">
-          <span className="muted">
+          <span className="muted res-count">
             {loading ? 'Loading…' : `${shown.length.toLocaleString('en-GB')} ${shown.length === 1 ? 'match' : 'matches'}${byYear && span ? (y ? ` in ${y}` : `, ${span}${olderYear ? ' so far' : ''}`) : ''}`}
           </span>
           {applied.map((a) => (
@@ -191,16 +191,7 @@ export default function Results() {
                 : olderYear && <button type="button" className="link-btn" onClick={() => setExtra(extra + 1)}>Look further back</button>}
             </p>
           ) : (
-            <div className="res-days">
-              {days.map((d) => (
-                <Fragment key={d.date}>
-                  <h2 className="res-day" id={`d-${d.date}`}>{dayLabel(d.date)}</h2>
-                  <ul className="res-list">
-                    {d.items.map((m) => <ResultItem key={m.id} m={m} comp={compById[m.c]} showComp={!c} />)}
-                  </ul>
-                </Fragment>
-              ))}
-            </div>
+            <ResultBox matches={visible} compOf={(m) => (c ? null : compById[m.c])} />
           )}
 
       {!loading && !loadError && shown.length > 0 && canMore && (

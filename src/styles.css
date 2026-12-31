@@ -746,25 +746,48 @@ h1 .flag, h2 .flag { width: 1em; height: 0.75em; vertical-align: 0.02em; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--coral-ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 .res-day { position: sticky; top: var(--header-h, 64px); z-index: 5; margin: 0; padding: 0.7rem 0 0.45rem; background: var(--bg); font: 600 0.9rem/1.2 var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--teal-ink); border-bottom: 2px solid var(--line); scroll-margin-top: var(--header-h, 64px); }
-.res-list { list-style: none; margin: 0 0 1.25rem; padding: 0; }
-.res-item { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); grid-template-areas: "meta meta" "teams result"; gap: 0.3rem 2rem; padding: 0.8rem 1rem 0.8rem 0.5rem; border-bottom: 1px solid var(--line); }
-.res-meta { grid-area: meta; display: flex; align-items: center; gap: 0.6rem; min-width: 0; font-size: 0.8rem; color: var(--muted); }
+/* Matches in one box: date, teams with scores, then the result over the series and ground */
+.res-list { list-style: none; margin: 0 0 1.25rem; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.res-item { position: relative; display: grid; grid-template-columns: 7.6rem minmax(0, 21rem) minmax(0, 1fr); grid-template-areas: "date teams result" "date teams meta"; align-items: center; gap: 0 2rem; padding: 0.5rem 1rem; scroll-margin-top: var(--header-h, 64px); }
+.res-item + .res-item { border-top: 1px solid var(--line); }
+.res-item:hover { background: var(--surface-2); }
+.res-date { grid-area: date; white-space: nowrap; font-size: 0.86rem; font-weight: 600; color: var(--teal-ink); }
+.res-meta { grid-area: meta; align-self: start; display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.8rem; color: var(--muted); }
 .res-tag { flex: none; padding: 0.15rem 0.45rem; border-radius: 5px; font: 700 0.7rem/1.2 var(--body); letter-spacing: 0.03em; background: var(--teal-soft); color: var(--teal-ink); }
 .res-tag-w { background: var(--coral-soft); color: var(--coral-ink); }
-.res-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.res-teams { grid-area: teams; display: grid; gap: 0.15rem; }
+.res-where { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-teams { grid-area: teams; min-width: 0; font-size: 0.95rem; line-height: 1.5; }
 .res-team { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-left: 0.7rem; color: var(--muted); }
 .res-team.won { color: var(--ink); font-weight: 600; }
 .res-team.won::before { content: ""; position: absolute; left: 0; top: 0.2em; bottom: 0.2em; width: 3px; border-radius: 2px; background: var(--teal); }
 .res-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .res-score { flex: none; font-variant-numeric: tabular-nums; }
 .res-team.won .res-score { color: var(--teal-ink); }
-.res-result { grid-area: result; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.92rem; }
-.res-card { flex: none; font-weight: 600; font-size: 0.88rem; }
+.res-result { grid-area: result; align-self: end; min-width: 0; font-size: 0.92rem; font-weight: 500; color: var(--ink); text-decoration: none; }
+.res-result::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the scorecard */
+.res-item:hover .res-result { color: var(--coral-ink); }
+.res-result:focus-visible { outline: none; }
+.res-result:focus-visible::after { outline: 2px solid var(--coral); outline-offset: -2px; }
+a.res-series { position: relative; z-index: 1; }
+@media (min-width: 720px) { .res-item:not(.new-day) .res-date { opacity: 0; } }
+.res-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1rem; }
+.res-top h1, .res-top .tabs { margin: 0; }
 .res-footnote { font-size: 0.82rem; margin-top: 2rem; }
 @media (max-width: 719px) {
-  .res-item { grid-template-columns: 1fr; grid-template-areas: "meta" "teams" "result"; gap: 0.35rem; }
-  .res-result { font-size: 0.88rem; color: var(--muted); }
+  .res-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "meta date" "teams teams" "result result"; gap: 0.15rem 0.75rem; padding: 0.55rem 0.85rem; }
+  .res-meta { align-self: center; }
+  .res-date { font-size: 0.8rem; }
+  .res-ground { display: none; }
+  .res-result { font-size: 0.86rem; font-weight: 400; color: var(--muted); padding-left: 0.7rem; }
+  .results-page:not(.series-page) { padding-top: 1.25rem; }
+  .res-top { gap: 0.6rem; margin-bottom: 0.8rem; }
+  .res-top h1 { flex: 1 0 100%; font-size: 1.6rem; }
+  .res-top .filters-btn { margin-left: auto; min-height: 2.6rem; }
+  .res-controls:not(.open) { display: none; }
+  .res-controls.open { margin-bottom: 0.9rem; }
+  .res-count { display: none; }
+  .res-summary { margin: 0; } .res-summary:has(button) { margin-bottom: 0.8rem; }
+  .res-filters { margin-bottom: 0; }
   .res-controls label { flex: 1 1 45%; }
   .res-controls select, .res-controls .res-team-filter input { width: 100%; max-width: none; }
   .chip-row { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
@@ -814,20 +837,20 @@ h1 .flag, h2 .flag { width: 1em; height: 0.75em; vertical-align: 0.02em; }
 .filters .combo-field input, .filters .combo-field input:focus { height: 100%; border: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
 
 /* Results tabs, applied-filter chips, Series list and pages -------------- */
-.res-tabs { margin-bottom: 1.1rem; }
 .res-summary { flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 .filter-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.55rem 0.3rem 0.75rem; border: 1px solid color-mix(in srgb, var(--coral) 45%, var(--line)); border-radius: 999px; background: var(--coral-soft); color: var(--coral-ink); font: 600 0.85rem/1 var(--body); cursor: pointer; }
 .filter-chip span { font-size: 1rem; line-height: 0.8; }
 .filter-chip:hover { border-color: var(--coral); }
 .res-series { color: inherit; font-weight: 600; text-decoration: none; }
-.res-series:hover { color: var(--coral-ink); text-decoration: underline; }
+a.res-series:hover { color: var(--coral-ink); text-decoration: underline; }
 .ser-search { margin-bottom: 0.9rem; }
 .ser-search input { width: 100%; max-width: 40rem; height: 3rem; padding: 0 1.1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 1.02rem; box-shadow: var(--shadow); }
 .ser-search input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
 .filters label.check { flex-direction: row; align-items: center; gap: 0.45rem; align-self: center; margin-top: 1.2rem; font-size: 0.92rem; color: var(--ink); cursor: pointer; }
 .filters label.check input { width: 1.05rem; height: 1.05rem; accent-color: var(--teal-ink); }
 .ser-list { list-style: none; margin: 0 0 1.25rem; padding: 0; }
-.ser-item { display: grid; gap: 0.25rem; padding: 0.85rem 0.25rem; border-bottom: 1px solid var(--line); }
+.ser-item { display: grid; gap: 0.15rem; padding: 0.6rem 0.25rem; border-bottom: 1px solid var(--line); }
+@media (min-width: 720px) { .ser-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.1rem 2rem; } .ser-item .ser-line { grid-column: 2; grid-row: 1 / 3; align-self: center; flex-direction: column; gap: 0.1rem; } }
 .ser-name { font: 600 1.05rem/1.3 var(--body); color: var(--ink); text-decoration: none; }
 .ser-name:hover { color: var(--coral-ink); text-decoration: underline; }
 .ser-item.minor .ser-name { font-weight: 500; }

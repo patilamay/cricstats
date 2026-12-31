@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { score } from '../format.js';
 import { Team } from './Bits.jsx';
@@ -39,19 +40,15 @@ export const CompTag = ({ comp }) => (comp
   ? <span className={`res-tag res-tag-${comp.gender === 'female' ? 'w' : 'm'}`} title={comp.name}>{compTag(comp)}</span>
   : null);
 
-export function ResultItem({ m, comp, showComp = true, showSeries = true }) {
+// One match in a list. The whole row opens the scorecard; the series name has its own link.
+// day: its date; newDay: false when the match above was on the same day (larger screens then leave the date out).
+function ResultItem({ m, comp, showSeries, day, newDay }) {
   const byTeam = (team) => m.scores.filter((s) => s.team === team && !s.so).map(score).join(' & ');
   const where = m.venue ? (m.city && !m.venue.includes(m.city) ? `${m.venue}, ${m.city}` : m.venue) : m.city;
-  const series = showSeries && m.event
-    ? (m.sid ? <Link to={`/series/${m.sid}`} className="res-series">{m.event}</Link> : <span>{m.event}</span>)
-    : null;
-  const rest = [m.stage, where].filter(Boolean).join(' · ');
+  const rest = [m.stage, where].filter(Boolean).join(', ');
   return (
-    <li className="res-item">
-      <div className="res-meta">
-        {showComp && <CompTag comp={comp} />}
-        <span className="res-where">{series}{series && rest ? ' · ' : ''}{rest}</span>
-      </div>
+    <li className={`res-item${newDay ? ' new-day' : ''}`} id={newDay ? `d-${m.date}` : undefined}>
+      <span className="res-date">{day}</span>
       <div className="res-teams">
         {m.teams.map((t) => (
           <div key={t} className={`res-team${m.winner === t ? ' won' : ''}`}>
@@ -60,11 +57,41 @@ export function ResultItem({ m, comp, showComp = true, showSeries = true }) {
           </div>
         ))}
       </div>
-      <div className="res-result">
-        <span>{m.result}</span>
-        <Link to={`/match/${m.id}`} className="res-card" aria-label={`Scorecard: ${m.teams.join(' v ')}`}>Scorecard</Link>
+      <Link to={`/match/${m.id}`} className="res-result" aria-label={`Scorecard: ${m.teams.join(' v ')}${m.result ? `, ${m.result}` : ''}`}>{m.result || 'Scorecard'}</Link>
+      <div className="res-meta">
+        <CompTag comp={comp} />
+        <span className="res-where">
+          {showSeries && m.event && (m.sid ? <Link to={`/series/${m.sid}`} className="res-series">{m.event}</Link> : <span className="res-series">{m.event}</span>)}
+          {rest && <span className={showSeries && m.event ? 'res-ground' : undefined}>{showSeries && m.event ? ', ' : ''}{rest}</span>}
+        </span>
       </div>
     </li>
+  );
+}
+
+// Matches in one box, in the order given. compOf(match): the competition to tag it with, if any.
+export function ResultBox({ matches, compOf = () => null, showSeries = true, relative = true }) {
+  return (
+    <ul className="res-list">
+      {matches.map((m, i) => (
+        <ResultItem key={m.id} m={m} comp={compOf(m)} showSeries={showSeries} day={dayLabel(m.date, { relative })} newDay={!i || matches[i - 1].date !== m.date} />
+      ))}
+    </ul>
+  );
+}
+
+export function ResultList({ matches, step = 30 }) {
+  const [n, setN] = useState(step);
+  return (
+    <>
+      <ResultBox matches={matches.slice(0, n)} />
+      {matches.length > n && (
+        <div className="show-more">
+          <button type="button" onClick={() => setN(n + step * 2)}>Show more results</button>
+          <span className="muted">{(matches.length - n).toLocaleString('en-GB')} older matches</span>
+        </div>
+      )}
+    </>
   );
 }
 
