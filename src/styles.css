@@ -770,6 +770,21 @@ h1 .flag, h2 .flag { width: 1em; height: 0.75em; vertical-align: 0.02em; }
 .res-result:focus-visible::after { outline: 2px solid var(--coral); outline-offset: -2px; }
 a.res-series { position: relative; z-index: 1; }
 @media (min-width: 720px) { .res-item:not(.new-day) .res-date { opacity: 0; } }
+/* Results grouped by series: name and score on top, its newest matches, then a link to the rest */
+.sg { margin: 0.75rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.sg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; padding: 0.6rem 1rem; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.sg-head h3 { margin: 0; font: 600 1rem/1.35 var(--body); }
+.sg-head h3 a { color: var(--ink); text-decoration: none; }
+.sg-head h3 a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.sg-score { margin-left: auto; font-size: 0.9rem; font-weight: 600; color: var(--teal-ink); }
+.sg .res-list { margin: 0; border: 0; border-radius: 0; }
+.sg-more { display: block; width: 100%; padding: 0.55rem 1rem; border: 0; border-top: 1px solid var(--line); background: none; font: 600 0.86rem/1.4 var(--body); text-align: left; text-decoration: none; color: var(--teal-ink); cursor: pointer; }
+.sg-more:hover { background: var(--surface-2); color: var(--teal-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 719px) {
+  .sg-head { padding: 0.55rem 0.85rem; }
+  .sg-score { flex: 1 0 100%; margin: 0; font-size: 0.86rem; }
+  .sg-more { padding: 0.7rem 0.85rem; }
+}
 .res-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1rem; }
 .res-top h1, .res-top .tabs { margin: 0; }
 .res-footnote { font-size: 0.82rem; margin-top: 2rem; }
@@ -778,6 +793,12 @@ a.res-series { position: relative; z-index: 1; }
   .res-meta { align-self: center; }
   .res-date { font-size: 0.8rem; }
   .res-ground { display: none; }
+  .sg .res-item { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "teams teams teams" "meta result date"; gap: 0.15rem 0; }
+  .sg .res-where { display: none; }
+  .sg .res-item .res-tag { margin-left: 0.7rem; }
+  .sg .res-date { padding-left: 0.3rem; font-size: 0.78rem; }
+  .sg .res-item:has(.res-tag) .res-result { padding-left: 0.4rem; font-size: 0.84rem; }
+  .sg .res-result { align-self: center; }
   .res-result { font-size: 0.86rem; font-weight: 400; color: var(--muted); padding-left: 0.7rem; }
   .results-page:not(.series-page) { padding-top: 1.25rem; }
   .res-top { gap: 0.6rem; margin-bottom: 0.8rem; }

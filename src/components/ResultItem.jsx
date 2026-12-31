@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { score } from '../format.js';
+import { counted, seriesName } from '../seo.js';
 import { Team } from './Bits.jsx';
 
 // Shared by the Results "Latest" list and series pages.
@@ -20,6 +21,9 @@ export function dayLabel(iso, { relative = true } = {}) {
   const dow = DAYS[new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay()];
   return `${dow} ${dd} ${MONTHS[mm - 1]}${yy === today.getFullYear() ? '' : ` ${yy}`}`;
 }
+
+const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const monthLabel = (key) => `${LONG[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}`;
 
 export function spanLabel(from, to) {
   const [fy, fm, fd] = from.split('-').map(Number);
@@ -78,6 +82,54 @@ export function ResultBox({ matches, compOf = () => null, showSeries = true, rel
       ))}
     </ul>
   );
+}
+
+// Newest-first matches → one group per series, the series that played last first.
+// Matches outside any known series (mostly older ones) group by event, or by the two teams, within a year.
+export function bySeries(matches) {
+  const groups = new Map();
+  for (const m of matches) {
+    const key = m.sid || [m.c, m.event || [...m.teams].sort().join(' v '), m.date.slice(0, 4)].join('|');
+    if (!groups.has(key)) groups.set(key, { key, sid: m.sid || null, name: m.event || m.teams.join(' v '), month: m.date.slice(0, 7), matches: [] });
+    groups.get(key).matches.push(m);
+  }
+  return [...groups.values()];
+}
+
+const PER_SERIES = 3;
+
+// One series: its name, format and score on top, then its newest matches (tagged when formats are mixed).
+// s: its record in results/series.json, when there is one.
+function SeriesGroup({ group, s, compById }) {
+  const [all, setAll] = useState(false);
+  const comps = s ? s.c : [...new Set(group.matches.map((m) => m.c))];
+  const rows = all ? group.matches : group.matches.slice(0, PER_SERIES);
+  const total = Math.max(s ? s.m : 0, group.matches.length);
+  const name = s ? seriesName(s) : group.name;
+  return (
+    <section className="sg">
+      <header className="sg-head">
+        <h3>{s ? <Link to={`/series/${s.id}`}>{name}</Link> : name}</h3>
+        {comps.length === 1 && <CompTag comp={compById[comps[0]]} />}
+        {s?.r && <span className="sg-score">{s.r.replaceAll('–', '\u2060–\u2060')}</span>}
+      </header>
+      <ResultBox matches={rows} compOf={(m) => (comps.length > 1 ? compById[m.c] : null)} showSeries={false} />
+      {total > rows.length && (s
+        ? <Link to={`/series/${s.id}`} className="sg-more" aria-label={`All matches: ${name}`}>{counted(s) ? `All ${total} matches` : 'All matches'}</Link>
+        : <button type="button" className="sg-more" onClick={() => setAll(true)}>All {total} matches</button>)}
+    </section>
+  );
+}
+
+// groups: from bySeries(). series: results/series.json, or null.
+export function SeriesGroups({ groups, series, compById }) {
+  const byId = useMemo(() => new Map((series || []).map((s) => [s.id, s])), [series]);
+  return groups.map((group, i) => (
+    <Fragment key={group.key}>
+      {(!i || groups[i - 1].month !== group.month) && <h2 className="res-day" id={`mon-${group.month}`}>{monthLabel(group.month)}</h2>}
+      <SeriesGroup group={group} s={byId.get(group.sid)} compById={compById} />
+    </Fragment>
+  ));
 }
 
 export function ResultList({ matches, step = 30 }) {

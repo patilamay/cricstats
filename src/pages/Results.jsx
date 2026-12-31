@@ -4,23 +4,23 @@ import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
 import Combobox from '../components/Combobox.jsx';
 import FiltersButton from '../components/FiltersButton.jsx';
-import { ResultBox, ResultsTabs } from '../components/ResultItem.jsx';
+import { ResultBox, ResultsTabs, SeriesGroups, bySeries, monthLabel } from '../components/ResultItem.jsx';
 import { pageSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import Pending from '../components/Pending.jsx';
 
-// Results → Latest: every match, newest first. No filter is applied unless the
+// Results → Latest: the newest matches, grouped by series under month headings (grouped), or one plain list by date. No filter is applied unless the
 // visitor picks it; picked filters show as removable chips. Filters live in the address:
 // ?g=<group> &c=<competition> &team=<name> &y=<year>.
 // Data: results/years.json + results/<year>.json (every competition); falls back to recent.json.
 // Without a year, the newest year loads first and older years load as you ask for more.
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const STEP = 30;
+const SERIES_STEP = 10;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-export default function Results() {
+export default function Results({ grouped = true }) {
   useSeo(pageSeo('/results'));
   const meta = useMeta();
   const [params, setParams] = useSearchParams();
@@ -81,8 +81,11 @@ export default function Results() {
   }, [byComp]);
 
   const [open, setOpen] = useState(false);
-  const [limit, setLimit] = useState(STEP);
-  useEffect(() => { setLimit(STEP); }, [g, c, team, y]);
+  const step = grouped ? SERIES_STEP : STEP;
+  const [limit, setLimit] = useState(step);
+  useEffect(() => { setLimit(step); }, [g, c, team, y, step]);
+  const { data: series, error: seriesError } = useData(grouped ? 'results/series.json' : null);
+  const rows = useMemo(() => (grouped ? bySeries(shown) : shown), [grouped, shown]); // series, or matches
 
   // With a team filter there may be only a handful of matches per year: keep loading older years
   // (up to a few at a time) until there's a screenful, so "India" doesn't look empty early in a year.
@@ -90,11 +93,11 @@ export default function Results() {
     if (matches && team && !y && olderYear && shown.length < 30 && extra < 6) setExtra((e) => e + 1);
   }, [matches, team, y, olderYear, shown.length, extra]);
 
-  const visible = shown.slice(0, limit);
+  const visible = rows.slice(0, limit);
   const months = [];
   if (y) {
-    for (const m of shown) {
-      const k = m.date.slice(0, 7);
+    for (const m of rows) {
+      const k = m.month || m.date.slice(0, 7);
       const last = months[months.length - 1];
       if (last && last.key === k) last.n += 1; else months.push({ key: k, n: 1, first: m.date });
     }
@@ -102,10 +105,10 @@ export default function Results() {
   const jumpTo = (key) => {
     const mo = months.find((x) => x.key === key);
     if (!mo) return;
-    const idx = shown.findIndex((m) => m.date === mo.first);
-    if (idx >= limit) setLimit(idx + STEP);
+    const idx = rows.findIndex((m) => (grouped ? m.month === key : m.date === mo.first));
+    if (idx >= limit) setLimit(idx + step);
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const el = document.getElementById(`d-${mo.first}`);
+      const el = document.getElementById(grouped ? `mon-${key}` : `d-${mo.first}`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
   };
@@ -113,7 +116,7 @@ export default function Results() {
   if (oldSeries) return <Navigate to={`/series?q=${encodeURIComponent(oldSeries)}`} replace />;
 
   const groupComps = g ? comps.filter((x) => slug(x.group) === g) : [];
-  const loading = !matches && !loadError;
+  const loading = !loadError && (!matches || (grouped && !series && !seriesError));
   const span = loadedYears.length > 1 ? `${loadedYears[loadedYears.length - 1]}–${loadedYears[0]}` : loadedYears[0];
   const applied = [
     g && !c && { k: 'g', label: groups.find((x) => x.key === g)?.name, clear: { g: '', c: '' } },
@@ -121,8 +124,8 @@ export default function Results() {
     team && { k: 'team', label: `Team: ${team}`, clear: { team: '' } },
     y && { k: 'y', label: `Year: ${y}`, clear: { y: '' } },
   ].filter(Boolean);
-  const more = () => (shown.length > limit ? setLimit(limit + STEP * 2) : setExtra(extra + 1));
-  const canMore = shown.length > limit || !!olderYear;
+  const more = () => (rows.length > limit ? setLimit(limit + step * 2) : setExtra(extra + 1));
+  const canMore = rows.length > limit || !!olderYear;
 
   return (
     <div className="page results-page">
@@ -164,7 +167,7 @@ export default function Results() {
             <label className="narrow"><span>Jump to</span>
               <select value="" onChange={(e) => jumpTo(e.target.value)}>
                 <option value="">Month…</option>
-                {months.map((mo) => { const [yy, mm] = mo.key.split('-'); return <option key={mo.key} value={mo.key}>{MONTHS[Number(mm) - 1]} {yy} ({mo.n})</option>; })}
+                {months.map((mo) => <option key={mo.key} value={mo.key}>{monthLabel(mo.key)}{grouped ? '' : ` (${mo.n})`}</option>)}
               </select>
             </label>
           )}
@@ -190,13 +193,15 @@ export default function Results() {
               {y ? <button type="button" className="link-btn" onClick={() => set({ y: '' })}>Search every year</button>
                 : olderYear && <button type="button" className="link-btn" onClick={() => setExtra(extra + 1)}>Look further back</button>}
             </p>
+          ) : grouped ? (
+            <SeriesGroups groups={visible} series={series} compById={compById} />
           ) : (
             <ResultBox matches={visible} compOf={(m) => (c ? null : compById[m.c])} />
           )}
 
       {!loading && !loadError && shown.length > 0 && canMore && (
         <div className="show-more">
-          <button type="button" onClick={more}>{shown.length > limit ? 'Show more results' : `Show ${olderYear} results`}</button>
+          <button type="button" onClick={more}>{rows.length > limit ? (grouped ? 'Show more series' : 'Show more results') : `Show ${olderYear} results`}</button>
         </div>
       )}
 
