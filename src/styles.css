@@ -893,6 +893,8 @@ a.res-series:hover { color: var(--coral-ink); text-decoration: underline; }
 .ser-teams-line { margin: 0.6rem 0 0.2rem; font-size: 1rem; }
 .ser-headline { font: 600 1.15rem/1.3 var(--display); color: var(--teal-ink); margin: 0.4rem 0; }
 .ser-links a { margin-right: 1rem; }
+.ser-section { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1.5rem; border-bottom: 0; }
+.ser-section span { font-size: 0.95rem; }
 .series-page .res-day { text-transform: none; letter-spacing: 0; }
 @media (max-width: 719px) { .filters label.check { margin-top: 0; flex-basis: 100%; } }
 

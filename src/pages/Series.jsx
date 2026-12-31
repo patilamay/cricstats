@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
 import { NOT_FOUND, counted, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
+import { seriesScore } from '../seriesScore.js';
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
 import FiltersButton from '../components/FiltersButton.jsx';
@@ -159,7 +160,7 @@ function SeriesPage({ id }) {
     const ys = [];
     for (let yy = Number(s.from.slice(0, 4)); yy <= Number(s.to.slice(0, 4)); yy++) ys.push(yy);
     Promise.all(ys.map((yy) => load(`results/${yy}.json`).catch(() => []))).then((lists) => {
-      if (live) setMatches(lists.flat().filter((m) => m.sid === id).sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))));
+      if (live) setMatches(lists.flat().filter((m) => m.sid === id).sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id))));
     });
     return () => { live = false; };
   }, [s, id]);
@@ -168,6 +169,13 @@ function SeriesPage({ id }) {
   if (!data) return <Pending page>Loading series…</Pending>;
   if (!s) return <div className="page"><p className="notice">We couldn't find that series. <Link to="/series">Browse all series</Link></p></div>;
 
+  // Newest first. A tour with several formats gets a section for each, the one played last on top, with its score.
+  const formats = s.c.length > 1 && matches ? [...new Set(matches.map((m) => m.c))] : [];
+  const scores = matches ? seriesScore(s, matches) : [];
+  const split = scores.length > 0 && formats.length > 1 && scores.every((p) => p.label);
+  const mixed = new Set(formats.map((c) => compById[c]?.gender)).size > 1;
+  const nameOf = (c) => (mixed ? compById[c]?.name : compById[c]?.short) || c;
+  const scoreOf = (c) => split && scores.find((p) => p.label.replace(/s$/, '') === compById[c]?.short.replace(/s$/, ''))?.text;
   const leagues = s.c.filter((cid) => /league/i.test(compById[cid]?.group || ''));
 
   return (
@@ -181,11 +189,16 @@ function SeriesPage({ id }) {
           {counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}
         </div>
         <p className="ser-teams-line"><TeamsLine s={s} /></p>
-        {matches && <p className="ser-headline"><SeriesScore s={s} matches={matches} className="" /></p>}
+        {matches && !split && <p className="ser-headline"><SeriesScore s={s} matches={matches} className="" /></p>}
         {leagues.length > 0 && <p className="muted ser-links">{leagues.map((cid) => <Link key={cid} to={`/stats/${cid}/seasons`}>{compById[cid].name}: season stats</Link>)}</p>}
       </header>
       {!matches ? <p className="loading">Loading matches…</p> : (
-        <ResultBox matches={matches} compOf={(m) => (s.c.length > 1 ? compById[m.c] : null)} showSeries={false} relative={false} />
+        formats.length > 1 ? formats.map((c) => (
+          <section key={c}>
+            <h2 className="res-day ser-section">{nameOf(c)}{scoreOf(c) && <span>{scoreOf(c)}</span>}</h2>
+            <ResultBox matches={matches.filter((m) => m.c === c)} showSeries={false} relative={false} />
+          </section>
+        )) : <ResultBox matches={matches} showSeries={false} relative={false} />
       )}
     </div>
   );
