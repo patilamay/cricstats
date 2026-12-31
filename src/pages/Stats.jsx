@@ -6,6 +6,7 @@ import { date, dec, num, overs } from '../format.js';
 import { completeSeasons, isComplete, statsSeo, statsTabs } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { LISTS, listTitle } from '../lists.js';
+import { useNarrow } from '../useNarrow.js';
 import DataTable from '../components/DataTable.jsx';
 import { useTabScroll } from '../useTabScroll.js';
 import CompPicker from '../components/CompPicker.jsx';
@@ -87,10 +88,48 @@ function useFocus(comp, view, fallback, team) {
   return { initialSort: { key: sort, desc: true }, focus, above };
 }
 
-function PlayerTable({ comp, rows, kind }) {
-  const [q, setQ] = useState('');
-  const [team, setTeam] = useState('');
-  const [minInn, setMinInn] = useState('');
+const NO_FILTERS = { q: '', team: '', min: '' };
+
+// On phones the filters are folded away behind the Filters button, and the ones in use show as chips.
+function Filters({ filters, setFilters, teams, minLabel, open }) {
+  const { q, team, min } = filters;
+  const used = [
+    q.trim() && ['q', `“${q.trim()}”`],
+    team && ['team', team],
+    Number(min) > 0 && ['min', `${minLabel} ${min}`],
+  ].filter(Boolean);
+  return (
+    <>
+      <div id="stats-filters" className={`filters stats-filters${open ? ' open' : ''}`}>
+        <label className="wide">
+          <span>Player</span>
+          <input type="search" value={q} onChange={(e) => setFilters({ q: e.target.value })} placeholder="Filter by name" />
+        </label>
+        <label>
+          <span>Team</span>
+          <select value={team} onChange={(e) => setFilters({ team: e.target.value })}>
+            <option value="">All teams</option>
+            {teams.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        <label className="narrow">
+          <span>{minLabel}</span>
+          <input type="number" min="0" inputMode="numeric" value={min} onChange={(e) => setFilters({ min: e.target.value })} placeholder="0" />
+        </label>
+      </div>
+      {used.length > 0 && !open && (
+        <div className="filters-used">
+          {used.map(([k, label]) => (
+            <button key={k} type="button" className="filter-chip" onClick={() => setFilters({ [k]: '' })} aria-label={`Remove filter ${label}`}>{label} <span aria-hidden="true">×</span></button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PlayerTable({ comp, rows, kind, ...bar }) {
+  const { q, team, min: minInn } = bar.filters;
   const field = kind === 'batting' ? 'b' : kind === 'bowling' ? 'w' : 'f';
 
   const base = useMemo(() => rows.filter((r) => r[field]), [rows, field]);
@@ -108,23 +147,7 @@ function PlayerTable({ comp, rows, kind }) {
 
   return (
     <>
-      <div className="filters">
-        <label>
-          <span>Player</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name" />
-        </label>
-        <label>
-          <span>Team</span>
-          <select value={team} onChange={(e) => setTeam(e.target.value)}>
-            <option value="">All teams</option>
-            {teams.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        <label className="narrow">
-          <span>{field === 'f' ? 'Min matches' : 'Min innings'}</span>
-          <input type="number" min="0" inputMode="numeric" value={minInn} onChange={(e) => setMinInn(e.target.value)} placeholder="0" />
-        </label>
-      </div>
+      <Filters {...bar} teams={teams} minLabel={field === 'f' ? 'Min matches' : 'Min innings'} />
       <DataTable
         key={kind}
         rows={filtered}
@@ -258,12 +281,9 @@ function CompResults({ comp }) {
 
 const SRC_LABEL = { c: 'Ball-by-ball', w: 'Wikipedia', wc: 'Wikipedia + ball-by-ball' };
 
-function AllTime({ comp, view }) {
+function AllTime({ comp, view, ...bar }) {
   const { data, error } = useData(`alltime/${comp.id}.json`);
-  const [q, setQ] = useState('');
-  const [search] = useSearchParams();
-  const [team, setTeam] = useState(search.get('team') || '');
-  const [minM, setMinM] = useState('');
+  const { q, team, min: minM } = bar.filters;
   const teams = useMemo(() => (data ? [...new Set(data.flatMap((r) => r.t))].sort() : []), [data]);
   const rows = useMemo(() => {
     if (!data) return [];
@@ -315,17 +335,7 @@ function AllTime({ comp, view }) {
 
   return (
     <>
-      <div className="filters">
-        <label><span>Player</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name" /></label>
-        <label>
-          <span>Team</span>
-          <select value={team} onChange={(e) => setTeam(e.target.value)}>
-            <option value="">All teams</option>
-            {teams.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        <label className="narrow"><span>Min matches</span><input type="number" min="0" inputMode="numeric" value={minM} onChange={(e) => setMinM(e.target.value)} placeholder="0" /></label>
-      </div>
+      <Filters {...bar} teams={teams} minLabel="Min matches" />
       <DataTable
         key={view}
         rows={rows}
@@ -356,6 +366,14 @@ export default function Stats() {
   const hasDetail = hasCareers && isComplete(comp);
   const era = hasDetail && search.get('era') === 'bbb' ? 'bbb' : hasCareers ? 'full' : 'bbb';
   const needsRows = playerTab && era === 'bbb';
+  // The filters stay while moving between tabs, and start again for the other kind of table.
+  const mode = hasCareers ? era : 'league';
+  const [held, setHeld] = useState({ mode, ...NO_FILTERS, team: (hasCareers && search.get('team')) || '' });
+  const filters = held.mode === mode ? held : { mode, ...NO_FILTERS };
+  const setFilters = (change) => setHeld({ ...filters, ...change });
+  const [open, setOpen] = useState(false);
+  const inUse = [filters.q.trim(), filters.team, Number(filters.min) > 0].filter(Boolean).length;
+  const narrow = useNarrow();
   const { data: rows, error } = useData(comp && needsRows ? `comp/${comp.id}/stats.json` : null);
 
   if (!comp) return <Navigate to={`/stats/${meta.competitions[0].id}`} replace />;
@@ -363,6 +381,14 @@ export default function Stats() {
   if (!tabs.some(([t]) => t === tab)) return <Navigate to={`/stats/${comp.id}`} replace />;
   const since = date(comp.from);
   const setEra = (e) => { const n = new URLSearchParams(search); if (e === 'bbb') n.set('era', 'bbb'); else n.delete('era'); setSearch(n, { replace: true }); };
+
+  const note = (
+    <p className="section-note">
+      {era === 'full'
+        ? <>Whole careers. Older matches come from players' Wikipedia pages, newer ones from ball-by-ball data, updated daily.</>
+        : <>Only matches since {since}, when ball-by-ball records begin. That adds balls faced, strike rates, 4s and 6s, but players from earlier years show only part of their careers.</>}
+    </p>
+  );
 
   return (
     <div className="page stats-page">
@@ -372,10 +398,19 @@ export default function Stats() {
           <p className="muted">
             {playerTab && era === 'full' ? 'Complete careers, every era'
               : comp.histMatches ? `Updated to ${date(comp.to)}`
-                : `${num(comp.matches)} matches with ball-by-ball data, ${date(comp.from)} to ${date(comp.to)}`}
+                : narrow ? `${num(comp.matches)} matches, ${comp.from.slice(0, 4)} to ${comp.to.slice(0, 4)}`
+                  : `${num(comp.matches)} matches with ball-by-ball data, ${date(comp.from)} to ${date(comp.to)}`}
           </p>
         </div>
-        <CompPicker value={comp.id} onChange={(id) => navigate(`/stats/${id}`)} label="Switch competition" />
+        <div className="stats-pick">
+          <CompPicker value={comp.id} onChange={(id) => navigate(`/stats/${id}`)} label="Switch competition" />
+          {playerTab && (
+            <button type="button" className={`filters-btn${open ? ' on' : ''}`} aria-expanded={open} aria-controls="stats-filters" onClick={() => setOpen(!open)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+              Filters{inUse > 0 && <b aria-label={`${inUse} in use`}>{inUse}</b>}
+            </button>
+          )}
+        </div>
       </div>
       <nav className="tabs" ref={tabsRef} aria-label={`${comp.name} sections`}>
         {tabs.map(([t, label]) => (
@@ -383,23 +418,20 @@ export default function Stats() {
         ))}
       </nav>
       <div className="tab-body">
-        {playerTab && hasCareers && (
+        {playerTab && (hasDetail || (hasCareers && !narrow)) && (
           <div className="era-switch">
             {hasDetail && <div className="season-picker" role="group" aria-label="Which matches">
               <button type="button" className={era === 'full' ? 'on' : ''} aria-pressed={era === 'full'} onClick={() => setEra('full')}>Whole careers</button>
               <button type="button" className={era === 'bbb' ? 'on' : ''} aria-pressed={era === 'bbb'} onClick={() => setEra('bbb')}>Since {since.replace(/^\d+ \w+ /, '')}, in detail</button>
             </div>}
-            <p className="section-note">
-              {era === 'full'
-                ? <>Every match of every career. Older matches come from players' Wikipedia pages, newer ones from ball-by-ball data, updated daily.</>
-                : <>Only matches since {since}, when ball-by-ball records begin. That adds balls faced, strike rates, 4s and 6s, but players from earlier years show only part of their careers.</>}
-            </p>
+            {!narrow && note}
           </div>
         )}
-        {playerTab && era === 'full' && <AllTime comp={comp} view={tab} />}
+        {playerTab && era === 'full' && <AllTime comp={comp} view={tab} filters={filters} setFilters={setFilters} open={open} />}
         {needsRows && (error ? <Pending error>The {tab} table could not be loaded.</Pending>
           : !rows ? <Pending>Loading {tab}…</Pending>
-            : <PlayerTable comp={comp} rows={rows} kind={tab} />)}
+            : <PlayerTable comp={comp} rows={rows} kind={tab} filters={filters} setFilters={setFilters} open={open} />)}
+        {playerTab && hasCareers && narrow && note}
         {tab === 'records' && <Records comp={comp} />}
         {tab === 'teams' && <Teams comp={comp} />}
         {tab === 'seasons' && <Seasons comp={comp} />}
