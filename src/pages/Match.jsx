@@ -9,6 +9,27 @@ import Pending from '../components/Pending.jsx';
 
 const cricinfo = (id) => `https://www.espncricinfo.com/ci/engine/match/${id}.html`;
 
+// facts: [name, value, 'later']. On phones the 'later' ones come after the scorecard, so the scores start higher up.
+const Later = ({ facts }) => {
+  const rows = facts.filter(([, v, later]) => v && later);
+  return rows.length > 0 && <p className="muted match-later">{rows.map(([k, v]) => <span key={k}>{k}: {v}</span>)}</p>;
+};
+
+// Who played, who won and when, with the facts beside it (under it on phones), one below the other.
+function Head({ meta, teams, result, when, facts }) {
+  return (
+    <header className="match-head">
+      <div>
+        <p className="match-meta">{meta}</p>
+        <h1>{teams.join(' v ')}</h1>
+        <p className="match-result">{result}</p>
+        <p className="muted match-when">{when}</p>
+      </div>
+      <dl>{facts.filter(([, v]) => v).map(([k, v, later]) => <div key={k} className={later}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </header>
+  );
+}
+
 function Innings({ inn, ballsOnly }) {
   const ex = inn.extras;
   const counted = ex.b + ex.lb + ex.w + ex.nb + ex.p;
@@ -83,19 +104,18 @@ const Perf = ({ label, rows }) => (
 function HistoryMatch({ m }) {
   // m.rev: the exact version used, for articles that no longer have the scorecard
   const wikiUrl = m.rev ? `https://en.wikipedia.org/w/index.php?oldid=${m.rev}` : m.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(m.article.replace(/ /g, '_'))}` : null;
+  const facts = [
+    ['Venue', m.venue],
+    ['Player of the match', m.pomText],
+    ['Toss', m.toss && m.toss.replace(/^(.+?) won (?:the )?toss (?:and |& )?(?:elected|chose|decided|opted) to (\w+)(?: first)?\.?$/, '$1, chose to $2'), 'later'],
+    ['Umpires', m.umpires, 'later'],
+  ];
   return (
     <div className="page match-page">
-      <header className="match-head">
-        <p className="match-meta"><CompLabel id={m.c} /></p>
-        <h1>{m.teams.join(' v ')}</h1>
-        <p className="match-result">{m.result || 'Result not recorded'}</p>
-        <p className="muted">{date(m.date)}{m.venue ? `, ${m.venue}` : ''}</p>
-        <p className="muted">
-          {m.toss && `${m.toss} `}
-          {m.pomText && <>Player of the match: {m.pomText}. </>}
-          {m.umpires && <>Umpires: {m.umpires}.</>}
-        </p>
-      </header>
+      <Head
+        meta={<CompLabel id={m.c} />} teams={m.teams} result={m.result || 'Result not recorded'} when={date(m.date)}
+        facts={facts}
+      />
 
       {m.full ? m.full.map((inn, k) => (
         <section className="innings" key={k}>
@@ -142,6 +162,7 @@ function HistoryMatch({ m }) {
         </section>
       )}
 
+      <Later facts={facts} />
       <p className="muted source-note">
         {m.full ? 'Full scorecard' : 'Summary scorecard: innings totals and top performers'} from{' '}
         {wikiUrl ? <a href={wikiUrl}>Wikipedia</a> : 'Wikipedia'} (CC BY-SA 4.0). We don't have ball-by-ball records for this match.
@@ -170,21 +191,20 @@ export default function Match() {
   if (m.hist) return <HistoryMatch m={m} />;
 
   const ballsOnly = m.bpo === 5;
+  const facts = [
+    ['Venue', m.venue],
+    ['Player of the match', m.pom.length > 0 && m.pom.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<PlayerLink id={p.id} name={p.name} /></span>)],
+    ['Toss', m.toss && `${m.toss.winner}, chose to ${m.toss.decision}`, 'later'],
+  ];
   return (
     <div className="page match-page">
-      <header className="match-head">
-        <p className="match-meta"><CompLabel id={m.c} />{m.event && m.event !== m.teams.join(' v ') && <span>{m.event}</span>}{m.stage && <span>{m.stage}</span>}</p>
-        <h1>{m.teams.join(' v ')}</h1>
-        <p className="match-result">{m.result}</p>
-        <p className="muted">
-          {date(m.date)}{m.endDate && m.endDate !== m.date ? ` to ${date(m.endDate)}` : ''}{m.venue ? `, ${m.venue}` : ''}
-        </p>
-        <p className="muted">
-          {m.toss && `${m.toss.winner} won the toss and chose to ${m.toss.decision}. `}
-          {m.pom.length > 0 && <>Player of the match: {m.pom.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<PlayerLink id={p.id} name={p.name} /></span>)}</>}
-        </p>
-      </header>
+      <Head
+        meta={<><CompLabel id={m.c} />{m.event && m.event !== m.teams.join(' v ') && <span>{m.event}</span>}{m.stage && <span>{m.stage}</span>}</>}
+        teams={m.teams} result={m.result} when={`${date(m.date)}${m.endDate && m.endDate !== m.date ? ` to ${date(m.endDate)}` : ''}`}
+        facts={facts}
+      />
       {m.innings.filter((i) => !i.forfeited).map((inn, i) => <Innings key={i} inn={inn} ballsOnly={ballsOnly} />)}
+      <Later facts={facts} />
       <p className="muted source-note">Ball-by-ball data from Cricsheet. <a href={cricinfo(m.id)}>This match on ESPNcricinfo</a></p>
     </div>
   );
