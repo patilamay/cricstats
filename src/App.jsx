@@ -16,6 +16,7 @@ import About from './pages/About.jsx';
 import NotFound from './pages/NotFound.jsx';
 import BackToTop from './components/BackToTop.jsx';
 import { lazy, Suspense } from 'react';
+import Pending from './components/Pending.jsx';
 
 const Ask = lazy(() => import('./pages/Ask.jsx'));
 const Privacy = lazy(() => import('./pages/Privacy.jsx'));
@@ -55,11 +56,9 @@ export default function App() {
       <Header />
       <main id="main">
         {error ? (
-          <div className="page">
-            <p className="notice">The stats could not be loaded. Check your connection and reload the page.</p>
-          </div>
+          <Pending page error>The stats could not be loaded. Check your connection and reload the page.</Pending>
         ) : !meta ? (
-          <div className="page"><p className="loading">Loading stats…</p></div>
+          <Pending page>Loading stats…</Pending>
         ) : (
           <Routes>
             <Route path="/" element={<Home />} />
@@ -72,9 +71,9 @@ export default function App() {
             <Route path="/series" element={<Series />} />
             <Route path="/series/:id" element={<Series />} />
             <Route path="/match/:id" element={<Match />} />
-            <Route path="/ask" element={<Suspense fallback={<div className="page"><p className="loading">Loading…</p></div>}><Ask /></Suspense>} />
-            <Route path="/privacy" element={<Suspense fallback={<div className="page"><p className="loading">Loading…</p></div>}><Privacy /></Suspense>} />
-            <Route path="/terms" element={<Suspense fallback={<div className="page"><p className="loading">Loading…</p></div>}><Terms /></Suspense>} />
+            <Route path="/ask" element={<Suspense fallback={<Pending page>Loading…</Pending>}><Ask /></Suspense>} />
+            <Route path="/privacy" element={<Suspense fallback={<Pending page>Loading…</Pending>}><Privacy /></Suspense>} />
+            <Route path="/terms" element={<Suspense fallback={<Pending page>Loading…</Pending>}><Terms /></Suspense>} />
             <Route path="/glossary" element={<Glossary />} />
             <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />

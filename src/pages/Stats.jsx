@@ -10,6 +10,7 @@ import DataTable from '../components/DataTable.jsx';
 import { useTabScroll } from '../useTabScroll.js';
 import CompPicker from '../components/CompPicker.jsx';
 import { PlayerLink, ResultList, Team, Teams as TeamList } from '../components/Bits.jsx';
+import Pending from '../components/Pending.jsx';
 
 // On phones: a player's main team, and how many others
 const mainTeam = (r) => <><Team name={r.t[0]} />{r.t.length > 1 && ` +${r.t.length - 1}`}</>;
@@ -152,8 +153,8 @@ function RecordList({ title, rows, render, note }) {
 
 function Records({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/records.json`);
-  if (error) return <p className="notice">Records could not be loaded.</p>;
-  if (!data) return <p className="loading">Loading records…</p>;
+  if (error) return <Pending error>Records could not be loaded.</Pending>;
+  if (!data) return <Pending>Loading records…</Pending>;
   const when = (r) => <Link to={`/match/${r.match}`} className="rec-when">{date(r.date)}</Link>;
   return (
     <>
@@ -186,8 +187,8 @@ function Records({ comp }) {
 
 function Teams({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/teams.json`);
-  if (error) return <p className="notice">Team results could not be loaded.</p>;
-  if (!data) return <p className="loading">Loading teams…</p>;
+  if (error) return <Pending error>Team results could not be loaded.</Pending>;
+  if (!data) return <Pending>Loading teams…</Pending>;
   const cols = [
     { key: 'team', label: 'Team', text: true, get: (r) => r.team, render: (r) => <Team name={r.team} /> },
     { key: 'm', label: 'M', title: 'Matches', get: (r) => r.m },
@@ -206,8 +207,8 @@ function Teams({ comp }) {
 function Seasons({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/seasons.json`);
   const [key, setKey] = useState(null);
-  if (error) return <p className="notice">Seasons could not be loaded.</p>;
-  if (!data) return <p className="loading">Loading seasons…</p>;
+  if (error) return <Pending error>Seasons could not be loaded.</Pending>;
+  if (!data) return <Pending>Loading seasons…</Pending>;
   const seasons = completeSeasons(comp, data);
   const season = seasons.find((s) => s.key === key) || seasons[0];
   if (!season) return <p className="muted">No seasons yet.</p>;
@@ -249,8 +250,8 @@ function Seasons({ comp }) {
 
 function CompResults({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/results.json`);
-  if (error) return <p className="notice">Results could not be loaded.</p>;
-  if (!data) return <p className="loading">Loading results…</p>;
+  if (error) return <Pending error>Results could not be loaded.</Pending>;
+  if (!data) return <Pending>Loading results…</Pending>;
   return <ResultList matches={data} showComp={false} />;
 }
 
@@ -274,8 +275,8 @@ function AllTime({ comp, view }) {
   }, [data, q, team, minM, view]);
 
   const list = useFocus(comp, view, { batting: 'r', bowling: 'wk', fielding: 'dis' }[view], team);
-  if (error) return <p className="notice">All-time figures could not be loaded.</p>;
-  if (!data) return <p className="loading">Loading all-time figures…</p>;
+  if (error) return <Pending error>All-time figures could not be loaded.</Pending>;
+  if (!data) return <Pending>Loading all-time figures…</Pending>;
 
   const name = { key: 'name', label: 'Player', text: true, get: (r) => r.n, render: (r) => <PlayerLink id={r.id} name={r.n} /> };
   const teamC = { key: 'team', label: 'Team', text: true, under: mainTeam, get: (r) => r.t.join(', '), render: (r) => <span className="team-cell"><TeamList list={r.t} /></span> };
@@ -395,8 +396,8 @@ export default function Stats() {
           </div>
         )}
         {playerTab && era === 'full' && <AllTime comp={comp} view={tab} />}
-        {needsRows && (error ? <p className="notice">The {tab} table could not be loaded.</p>
-          : !rows ? <p className="loading">Loading {tab}…</p>
+        {needsRows && (error ? <Pending error>The {tab} table could not be loaded.</Pending>
+          : !rows ? <Pending>Loading {tab}…</Pending>
             : <PlayerTable comp={comp} rows={rows} kind={tab} />)}
         {tab === 'records' && <Records comp={comp} />}
         {tab === 'teams' && <Teams comp={comp} />}

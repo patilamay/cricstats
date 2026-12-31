@@ -1,14 +1,30 @@
 import { useEffect, useState } from 'react';
 
-const BASE = `${import.meta.env.BASE_URL}data/`;
+const BASE = `${import.meta.env?.BASE_URL ?? '/'}data/`; // import.meta.env is Vite's, so missing in tests
 const cache = new Map();
+
+// Tries again when a request is cut off or the server has a hiccup (5xx, 429). A missing file (404) is final.
+export async function getJson(url, { fetcher = fetch, waits = [400, 1500] } = {}) {
+  for (let i = 0; ; i++) {
+    let error;
+    try {
+      const r = await fetcher(url);
+      if (r.ok) return await r.json();
+      if (r.status === 404) throw new Error('not-found');
+      error = new Error(`HTTP ${r.status}`);
+      if (r.status < 500 && r.status !== 429) throw error;
+    } catch (e) {
+      if (e.message === 'not-found' || e === error) throw e;
+      error = e;
+    }
+    if (i >= waits.length) throw error;
+    await new Promise((done) => { setTimeout(done, waits[i]); });
+  }
+}
 
 export function load(path) {
   if (!cache.has(path)) {
-    const p = fetch(BASE + path).then((r) => {
-      if (!r.ok) throw new Error(r.status === 404 ? 'not-found' : `HTTP ${r.status}`);
-      return r.json();
-    });
+    const p = getJson(BASE + path);
     p.catch(() => cache.delete(path));
     cache.set(path, p);
   }

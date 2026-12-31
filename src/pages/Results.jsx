@@ -6,6 +6,7 @@ import Combobox from '../components/Combobox.jsx';
 import { ResultItem, ResultsTabs, dayLabel } from '../components/ResultItem.jsx';
 import { pageSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
+import Pending from '../components/Pending.jsx';
 
 // Results → Latest: every match, newest first, grouped by day. No filter is applied unless the
 // visitor picks it; picked filters show as removable chips. Filters live in the address:
@@ -181,8 +182,8 @@ export default function Results() {
         </div>
       </div>
 
-      {loadError ? <p className="notice">Results could not be loaded.</p>
-        : loading ? <p className="loading">Loading results…</p>
+      {loadError ? <Pending error>Results could not be loaded.</Pending>
+        : loading ? <Pending>Loading results…</Pending>
           : !shown.length ? (
             <p className="notice">
               No matches {y ? `in ${y}` : 'yet'} for these filters.{' '}
