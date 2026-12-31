@@ -18,7 +18,8 @@ export default function About() {
 
       <h2>Where the data comes from</h2>
       <p>
-        All match data comes from Cricsheet, which publishes free ball-by-ball data under the Open Data Commons Attribution License.
+        Ball-by-ball data comes from Cricsheet, which publishes it free under the Open Data Commons Attribution License.
+        Older matches and career totals come from Wikipedia, as explained below.
         The latest match currently included was played on {date(meta.latestMatch)}.
       </p>
 
@@ -50,15 +51,16 @@ export default function About() {
       <h2>Matches before ball-by-ball records</h2>
       <p>
         For international matches without ball-by-ball data, mostly before 2002, the site uses the match summaries on Wikipedia's
-        series and tournament articles. They give every innings total, the top scorers and bowlers of each innings, the result,
+        series and tournament articles. They give the innings totals, the top scorers and bowlers of each innings, the result,
         venue, umpires and toss, back to the first Test in 1877. A small number of famous matches have a full scorecard on
-        Wikipedia, and those are shown in full. These matches appear in results, team records and the all-time records lists.
+        Wikipedia, and those are shown in full. These matches appear in results and the all-time records lists. Some older matches are still missing, so for
+        internationals we don't show team win counts or lowest totals.
         {meta.history && ` Currently ${num(Object.values(meta.history).reduce((a, h) => a + h.added, 0))} such matches are included.`}
       </p>
 
       <h2>What is and isn't covered</h2>
       <p>
-        Career tables for international cricket cover whole careers, in every era. Season tables and most-sixes records need full
+        Career tables for international cricket cover whole careers, in every era. Season tables, team tables, lowest totals and most-sixes records need full
         player data for every match, so they are shown only where we have it: for leagues, except a few early seasons with
         matches missing. International ones will appear once their older scorecards are complete. The list below counts the
         matches with ball-by-ball data.

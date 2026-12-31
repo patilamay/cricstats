@@ -11,8 +11,11 @@ const cricinfo = (id) => `https://www.espncricinfo.com/ci/engine/match/${id}.htm
 
 function Innings({ inn, ballsOnly }) {
   const ex = inn.extras;
-  const extrasTotal = ex.b + ex.lb + ex.w + ex.nb + ex.p;
-  const parts = [ex.b && `b ${ex.b}`, ex.lb && `lb ${ex.lb}`, ex.w && `w ${ex.w}`, ex.nb && `nb ${ex.nb}`, ex.p && `pen ${ex.p}`].filter(Boolean).join(', ');
+  const counted = ex.b + ex.lb + ex.w + ex.nb + ex.p;
+  // A few files leave penalty runs out of the extras; the total still has them.
+  const penalty = ex.p + (inn.superOver ? 0 : Math.max(0, inn.runs - counted - inn.batting.reduce((n, b) => n + b.runs, 0)));
+  const extrasTotal = counted - ex.p + penalty;
+  const parts = [ex.b && `b ${ex.b}`, ex.lb && `lb ${ex.lb}`, ex.w && `w ${ex.w}`, ex.nb && `nb ${ex.nb}`, penalty && `pen ${penalty}`].filter(Boolean).join(', ');
   const title = `${inn.team}${inn.superOver ? ' (Super Over)' : ''}`;
   const allOut = inn.wkts >= 10;
   const total = `${inn.runs}${allOut ? '' : `/${inn.wkts}`}${inn.declared ? 'd' : ''}`;

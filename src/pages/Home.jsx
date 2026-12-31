@@ -18,7 +18,6 @@ const FORMATS = [['test', 'Tests'], ['odi', 'ODIs'], ['t20i', 'T20Is']];
 
 // One headline per day, the same for everyone that day.
 const HEADLINES = [
-  'Every ball, every innings, every record.',
   'From Bradman to last night.',
   'The numbers behind the game.',
   'Ask anything about cricket.',
@@ -26,7 +25,7 @@ const HEADLINES = [
   "Who's the best? Let the numbers argue.",
   'Stats that settle arguments.',
   'Your cricket memory, with receipts.',
-  'Every run counted since 1877.',
+  'Cricket stats since 1877.',
   'Cricket, by the numbers.',
 ];
 const dayNumber = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);

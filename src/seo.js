@@ -93,14 +93,18 @@ export function matchSeo(m, comp) {
 
 export const seriesName = (s) => (s.s ? `${s.n} ${s.s}` : s.n);
 
+// A match count is only shown where we have every match: a tour, or a league season. World Cups can be a match or two short
+// (Cricsheet withholds some), and x marks a series known to have matches missing.
+export const counted = (s) => (s.nt <= 2 && !s.x) || s.g === 'Leagues';
+
 export function seriesSeo(s) {
   return {
     path: `/series/${s.id}`,
     title: full(`${seriesName(s)}: results and scorecards`),
     description: sentences([
-      `${seriesName(s)}: ${plural(s.m, 'match', 'matches')}, ${s.from === s.to ? date(s.from) : `${date(s.from)} to ${date(s.to)}`}.`,
+      `${seriesName(s)}: ${counted(s) ? `${plural(s.m, 'match', 'matches')}, ` : ''}${s.from === s.to ? date(s.from) : `${date(s.from)} to ${date(s.to)}`}.`,
       s.r && `${s.r}.`,
-      s.nt > 4 ? `${s.nt} teams.` : `Teams: ${s.t.join(', ')}.`,
+      s.nt > 4 ? !s.x && `${s.nt} teams.` : `Teams: ${s.t.join(', ')}.`,
       'Results and full scorecards.',
     ]),
   };
@@ -125,12 +129,12 @@ const SHORT_SEASONS = {
   cpl: ['2013', '2014'],
 };
 export const completeSeasons = (comp, seasons) => seasons.filter((s) => !SHORT_SEASONS[comp.id]?.includes(s.key));
-export const statsTabs = (comp) => STATS_TABS.filter(([t]) => t !== 'seasons' || isComplete(comp));
+export const statsTabs = (comp) => STATS_TABS.filter(([t]) => isComplete(comp) || (t !== 'seasons' && t !== 'teams'));
 const STATS_TEXT = {
   batting: ['batting stats: most runs, averages and centuries', 'most runs, best averages, centuries and highest scores'],
   bowling: ['bowling stats: most wickets and averages', 'most wickets, best averages, economy rates and best figures'],
   fielding: ['fielding stats: most catches and stumpings', 'most catches and stumpings'],
-  records: ['records', 'highest and lowest totals, best individual scores and best bowling figures'],
+  records: ['records', 'highest team totals, best individual scores and best bowling figures'],
   teams: ['team records: wins and losses', 'matches, wins, losses and win percentage for every team'],
   seasons: ['stats by season', 'leading run-scorers and wicket-takers for every season'],
   results: ['results and scorecards', 'every result, with scorecards'],

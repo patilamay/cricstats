@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prerender, renderPage } from '../prerender.js';
-import { completeSeasons, matchSeo, playerSeo, playerTotals, statsSeo, statsTabs } from '../../src/seo.js';
+import { completeSeasons, matchSeo, playerSeo, playerTotals, seriesSeo, statsSeo, statsTabs } from '../../src/seo.js';
 
 const SITE_URL = 'https://example.test/cricstats';
 const COMPS = [{ id: 'test-m', name: "Men's Tests", alltime: true, to: '2026-01-05' }, { id: 'ipl', name: 'Indian Premier League', to: '2025-06-01' }];
@@ -21,7 +21,7 @@ const MATCH = {
   innings: [{ team: 'India', runs: 300, wkts: 10, overs: '90', batting: [{ id: 'aa1', name: 'A O\'Test', runs: 10 }] }, { team: 'England', runs: 299, wkts: 9, declared: true }],
 };
 
-function build(t, files) {
+function build(t, files, moved) {
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'cricstats-pre-'));
   t.after(() => fs.rmSync(dist, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dist, 'index.html'), TEMPLATE);
@@ -30,7 +30,7 @@ function build(t, files) {
     fs.mkdirSync(path.dirname(path.join(dist, 'data', f)), { recursive: true });
     fs.writeFileSync(path.join(dist, 'data', f), JSON.stringify(v));
   }
-  prerender({ dist, siteUrl: SITE_URL, log: () => {} });
+  prerender({ dist, siteUrl: SITE_URL, log: () => {}, moved });
   return (f) => fs.readFileSync(path.join(dist, f), 'utf8');
 }
 const DATA = {
@@ -117,4 +117,23 @@ test('addresses that moved, and a trailing slash, forward to the real page', (t)
   assert.equal(to('stats/ipl/seasons.html'), undefined); // a real page
   assert.equal(to('index.html'), undefined);
   assert.doesNotMatch(read('sitemap-pages.xml'), /index\.html|glossary\/|\/stats</); // forwarding pages aren't listed
+});
+
+test('merged series, players and matches forward to where they are now', (t) => {
+  const read = build(t, DATA, { series: { 'tour-odi-series-2026': 'tour-2026', lost: 'gone' }, player: { w1: 'aa1' }, match: { h9: '9' } });
+  assert.match(read('series/tour-odi-series-2026.html'), /url=https:\/\/example\.test\/cricstats\/series\/tour-2026"/);
+  assert.match(read('player/w1.html'), /\/player\/aa1"/);
+  assert.match(read('match/h9.html'), /\/match\/9"/);
+  assert.throws(() => read('series/lost.html'), /ENOENT/); // nowhere to go
+  assert.doesNotMatch(read('sitemap-series.xml'), /odi-series/);
+});
+
+test('a match count, team tables and lowest totals only appear where every match is known', () => {
+  const s = { ...DATA['results/series.json'][0], m: 3 };
+  assert.match(seriesSeo(s).description, /3 matches/);
+  assert.doesNotMatch(seriesSeo({ ...s, x: 1 }).description, /3 matches/);
+  assert.doesNotMatch(seriesSeo({ ...s, nt: 10 }).description, /3 matches/);
+  assert.match(seriesSeo({ ...s, nt: 10, g: 'Leagues' }).description, /3 matches/);
+  const teams = (c) => statsTabs(c).some(([tab]) => tab === 'teams');
+  assert.deepEqual([teams({ id: 'odi-m', histMatches: 5 }), teams({ id: 'ipl' })], [false, true]);
 });

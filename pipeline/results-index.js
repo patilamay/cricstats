@@ -32,19 +32,27 @@ export function writeResultYears(outDir, compMeta) {
   // Series first, so each match can carry its series id (sid) for linking.
   const seen = new Set();
   const all = lists.flat().filter((m) => m && m.id && !seen.has(m.id) && seen.add(m.id));
+  const compGroup = Object.fromEntries(compMeta.map((c) => [c.id, c.group]));
   const series = buildSeries(all, {
-    compGroup: Object.fromEntries(compMeta.map((c) => [c.id, c.group])),
+    compGroup,
     leagueComps: new Set(compMeta.filter((c) => /league/i.test(c.group)).map((c) => c.id)),
   });
   const sidOf = new Map();
   for (const s of series) for (const id of s.ids) sidOf.set(id, s.id);
-  for (const m of all) { const sid = sidOf.get(m.id); if (sid) m.sid = sid; }
+  const nameOf = new Map(series.map((s) => [s.id, s.n]));
+  for (const m of all) {
+    const sid = sidOf.get(m.id);
+    if (sid) { m.sid = sid; if (!m.event) m.event = nameOf.get(sid); }
+    delete m.art; delete m.sn; delete m.mn; // only needed to build the series
+  }
 
   const { years, byYear } = splitByYear([all]);
   const dir = path.join(outDir, 'results');
   fs.mkdirSync(dir, { recursive: true });
   for (const [y] of years) fs.writeFileSync(path.join(dir, `${y}.json`), JSON.stringify(byYear.get(String(y))));
   fs.writeFileSync(path.join(dir, 'years.json'), JSON.stringify(years));
+  // The newest matches of all, for the home page. Written again here so it includes the ones only Wikipedia has.
+  fs.writeFileSync(path.join(outDir, 'recent.json'), JSON.stringify(years.slice(0, 2).flatMap(([y]) => byYear.get(String(y))).slice(0, 80)));
   // The Series tab's index: everything but the match list (the page reads matches from the year files).
   fs.writeFileSync(path.join(dir, 'series.json'), JSON.stringify(series.map(({ ids, ...rest }) => rest)));
   return { years, series: series.length };
