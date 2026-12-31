@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { score } from '../format.js';
 import { counted, seriesName } from '../seo.js';
+import { seriesScore } from '../seriesScore.js';
 import { Team } from './Bits.jsx';
 
 // Shared by the Results "Latest" list and series pages.
@@ -96,6 +97,17 @@ export function bySeries(matches) {
   return [...groups.values()];
 }
 
+// "ODIs India won 3–0": who won, or who leads.
+export function SeriesScore({ s, matches, className }) {
+  const parts = seriesScore(s, matches);
+  if (!parts.length) return null;
+  return (
+    <span className={`ser-score ${className}`}>
+      {parts.map((p, i) => <span key={i}>{p.label && <span className="ser-format">{p.label} </span>}{p.text}{i < parts.length - 1 && <span className="visually-hidden">, </span>}</span>)}
+    </span>
+  );
+}
+
 const PER_SERIES = 3;
 
 // One series: its name, format and score on top, then its newest matches (tagged when formats are mixed).
@@ -111,7 +123,7 @@ function SeriesGroup({ group, s, compById }) {
       <header className="sg-head">
         <h3>{s ? <Link to={`/series/${s.id}`}>{name}</Link> : name}</h3>
         {comps.length === 1 && <CompTag comp={compById[comps[0]]} />}
-        {s?.r && <span className="sg-score">{s.r.replaceAll('–', '\u2060–\u2060')}</span>}
+        {s && <SeriesScore s={s} matches={group.matches} className="sg-score" />}
       </header>
       <ResultBox matches={rows} compOf={(m) => (comps.length > 1 ? compById[m.c] : null)} showSeries={false} />
       {total > rows.length && (s

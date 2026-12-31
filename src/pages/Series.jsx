@@ -6,7 +6,7 @@ import { NOT_FOUND, counted, pageSeo, seriesName as title, seriesSeo } from '../
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
 import FiltersButton from '../components/FiltersButton.jsx';
-import { CompTag, ResultBox, ResultsTabs, spanLabel } from '../components/ResultItem.jsx';
+import { CompTag, ResultBox, ResultsTabs, SeriesScore, spanLabel } from '../components/ResultItem.jsx';
 import Pending from '../components/Pending.jsx';
 
 // Results → Series: every tour and tournament across all years (results/series.json), searchable.
@@ -128,7 +128,7 @@ function SeriesList() {
                         <span>{spanLabel(s.from, s.to)}</span>
                         {counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}
                       </div>
-                      <div className="ser-line"><TeamsLine s={s} />{s.r && <span className="ser-result">{s.r}</span>}</div>
+                      <div className="ser-line"><TeamsLine s={s} /><SeriesScore s={s} className="ser-result" /></div>
                     </li>
                   ))}
                 </ul>
@@ -181,7 +181,7 @@ function SeriesPage({ id }) {
           {counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}
         </div>
         <p className="ser-teams-line"><TeamsLine s={s} /></p>
-        {s.r && <p className="ser-headline">{s.r}</p>}
+        {matches && <p className="ser-headline"><SeriesScore s={s} matches={matches} className="" /></p>}
         {leagues.length > 0 && <p className="muted ser-links">{leagues.map((cid) => <Link key={cid} to={`/stats/${cid}/seasons`}>{compById[cid].name}: season stats</Link>)}</p>}
       </header>
       {!matches ? <p className="loading">Loading matches…</p> : (

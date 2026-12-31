@@ -777,6 +777,9 @@ a.res-series { position: relative; z-index: 1; }
 .sg-head h3 a { color: var(--ink); text-decoration: none; }
 .sg-head h3 a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .sg-score { margin-left: auto; font-size: 0.9rem; font-weight: 600; color: var(--teal-ink); }
+.ser-score { display: inline-flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; }
+.ser-headline:empty { display: none; }
+.ser-format { font-weight: 500; color: var(--muted); }
 .sg .res-list { margin: 0; border: 0; border-radius: 0; }
 .sg-more { display: block; width: 100%; padding: 0.55rem 1rem; border: 0; border-top: 1px solid var(--line); background: none; font: 600 0.86rem/1.4 var(--body); text-align: left; text-decoration: none; color: var(--teal-ink); cursor: pointer; }
 .sg-more:hover { background: var(--surface-2); color: var(--teal-ink); text-decoration: underline; text-underline-offset: 3px; }
