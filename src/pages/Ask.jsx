@@ -25,7 +25,7 @@ const EXTRA_IDEAS = [
   "Most runs in women's ODIs",
 ];
 const IDEAS = [
-  ...EXAMPLES.filter((e) => !/Lord|T20I runs in/i.test(e.q)).map((e) => ({ q: e.q, ex: e })),
+  ...EXAMPLES.filter((e) => !/Lord|T20I runs in|Lowest team/i.test(e.q)).map((e) => ({ q: e.q, ex: e })),
   ...EXTRA_IDEAS.map((q) => ({ q })),
 ];
 const MAJOR = new Set(['Afghanistan', 'Australia', 'Bangladesh', 'England', 'India', 'Ireland', 'New Zealand', 'Pakistan', 'South Africa', 'Sri Lanka', 'West Indies', 'Zimbabwe']);

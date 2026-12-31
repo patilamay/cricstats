@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../App.jsx';
 import { load, useData } from '../data.js';
-import { NOT_FOUND, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
+import { NOT_FOUND, counted, pageSeo, seriesName as title, seriesSeo } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { Flag } from '../components/Bits.jsx';
 import { CompTag, ResultItem, ResultsTabs, dayLabel, spanLabel } from '../components/ResultItem.jsx';
@@ -17,7 +17,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 const norm = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
 
 function TeamsLine({ s }) {
-  if (s.nt > 4) return <span className="ser-teams">{s.nt} teams</span>;
+  if (s.nt > 4) return s.x ? null : <span className="ser-teams">{s.nt} teams</span>;
   return (
     <span className="ser-teams">
       {s.t.map((t, i) => <Fragment key={t}>{i > 0 && (s.nt === 2 ? ' v ' : ', ')}<Flag name={t} />{t}</Fragment>)}
@@ -121,7 +121,7 @@ function SeriesList() {
                       <div className="ser-meta">
                         {s.c.map((cid) => <CompTag key={cid} comp={compById[cid]} />)}
                         <span>{spanLabel(s.from, s.to)}</span>
-                        <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>
+                        {counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}
                       </div>
                       <div className="ser-line"><TeamsLine s={s} />{s.r && <span className="ser-result">{s.r}</span>}</div>
                     </li>
@@ -178,7 +178,7 @@ function SeriesPage({ id }) {
         <div className="ser-meta">
           {s.c.map((cid) => <CompTag key={cid} comp={compById[cid]} />)}
           <span>{spanLabel(s.from, s.to)}</span>
-          <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>
+          {counted(s) && <span>{s.m} {s.m === 1 ? 'match' : 'matches'}</span>}
         </div>
         <p className="ser-teams-line"><TeamsLine s={s} /></p>
         {s.r && <p className="ser-headline">{s.r}</p>}

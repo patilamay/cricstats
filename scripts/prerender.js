@@ -14,6 +14,7 @@ import {
   playerLines, playerName, playerSeo, seriesName, seriesSeo, statsSeo, statsTabs,
 } from '../src/seo.js';
 
+const MOVED = JSON.parse(fs.readFileSync(new URL('../pipeline/data/moved.json', import.meta.url), 'utf8'));
 const MAX_URLS = 45000; // sitemaps may hold 50,000 addresses each
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -41,7 +42,7 @@ export function forwardPage(to) {
   return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8" />\n<title>This page has moved | CricStats</title>\n<link rel="canonical" href="${url}" />\n<meta http-equiv="refresh" content="0; url=${url}" />\n</head>\n<body><p>This page has moved to <a href="${url}">${url}</a>.</p></body>\n</html>\n`;
 }
 
-export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log }) {
+export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log, moved = MOVED }) {
   const site = siteUrl.replace(/\/$/, '');
   const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   const base = (template.match(/href="([^"]*)favicon\.svg"/) || [, '/'])[1]; // "/cricstats/" on GitHub Pages
@@ -180,6 +181,15 @@ export function prerender({ dist, siteUrl = DEFAULT_SITE_URL, log = console.log 
     page('matches', seo, view(m.teams.join(' v '), p(seo.description), ...innings,
       list([series && link(`/series/${series.id}`, seriesName(series)), comp && link(`/stats/${comp.id}`, `${comp.name} stats`)].filter(Boolean))),
     m.endDate || m.date);
+  }
+
+  // Series that were joined to another (one tour filed under two names), players who were listed twice, and matches
+  // whose date was wrong.
+  for (const [kind, ids] of Object.entries(moved)) {
+    for (const [from, to] of Object.entries(ids)) {
+      const page = to.includes('/') ? to : `${kind}/${to}`;
+      if (fs.existsSync(path.join(dist, `${page}.html`))) forward(`${kind}/${from}.html`, `/${page}`);
+    }
   }
 
   // Sitemaps: one per kind of page, listed in sitemap.xml

@@ -155,26 +155,27 @@ function Records({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/records.json`);
   if (error) return <Pending error>Records could not be loaded.</Pending>;
   if (!data) return <Pending>Loading records…</Pending>;
-  const when = (r) => <Link to={`/match/${r.match}`} className="rec-when">{date(r.date)}</Link>;
+  // A career best from a match we don't have comes without the match (see pipeline/career-bests.js).
+  const when = (r) => r.match && <Link to={`/match/${r.match}`} className="rec-when">{date(r.date)}</Link>;
   return (
     <>
-    {data.allTime && <p className="section-note">All-time records. Matches before ball-by-ball records began come from Wikipedia's match summaries, which list every innings total and the top performers of each innings.</p>}
+    {data.allTime && <p className="section-note">All-time records. Matches before ball-by-ball records began come from Wikipedia's match summaries and players' career figures.</p>}
     <div className="records-grid">
       <RecordList
         title="Highest team totals" rows={data.highestTotals.slice(0, 10)}
         render={(r) => (<><span className="rec-val">{r.runs}{r.allOut ? '' : `/${r.wkts}`}{r.declared ? 'd' : ''}</span><span className="rec-who"><Team name={r.team} /> v <Team name={r.opp} /></span>{when(r)}</>)}
       />
-      <RecordList
+      {isComplete(comp) && <RecordList
         title="Lowest completed totals" rows={data.lowestTotals.slice(0, 10)} note="All out"
         render={(r) => (<><span className="rec-val">{r.runs}</span><span className="rec-who"><Team name={r.team} /> v <Team name={r.opp} /></span>{when(r)}</>)}
-      />
+      />}
       <RecordList
         title="Highest individual scores" rows={data.highestScores.slice(0, 10)}
-        render={(r) => (<><span className="rec-val">{r.runs}{r.no ? '*' : ''}</span><span className="rec-who"><PlayerLink id={r.id} name={r.name} /> <span className="muted">{r.balls != null ? `${r.balls}b, ` : ''}<Team name={r.team} /> v <Team name={r.opp} /></span></span>{when(r)}</>)}
+        render={(r) => (<><span className="rec-val">{r.runs}{r.no ? '*' : ''}</span><span className="rec-who"><PlayerLink id={r.id} name={r.name} /> <span className="muted">{r.balls != null ? `${r.balls}b, ` : ''}<Team name={r.team} />{r.opp && <> v <Team name={r.opp} /></>}</span></span>{when(r)}</>)}
       />
       <RecordList
         title="Best bowling figures" rows={data.bestFigures.slice(0, 10)}
-        render={(r) => (<><span className="rec-val">{r.wkts}/{r.runs}</span><span className="rec-who"><PlayerLink id={r.id} name={r.name} /> <span className="muted"><Team name={r.team} /> v <Team name={r.opp} /></span></span>{when(r)}</>)}
+        render={(r) => (<><span className="rec-val">{r.wkts}/{r.runs}</span><span className="rec-who"><PlayerLink id={r.id} name={r.name} /> <span className="muted"><Team name={r.team} />{r.opp && <> v <Team name={r.opp} /></>}</span></span>{when(r)}</>)}
       />
       {isComplete(comp) && <RecordList
         title="Most sixes in an innings" rows={data.mostSixesInnings.slice(0, 10)}
@@ -370,7 +371,7 @@ export default function Stats() {
           <h1>{comp.name}</h1>
           <p className="muted">
             {playerTab && era === 'full' ? 'Complete careers, every era'
-              : comp.histMatches && ['records', 'teams', 'results'].includes(tab) ? `${num(comp.matches + comp.histMatches)} matches, ${date(comp.firstMatch)} to ${date(comp.to)}`
+              : comp.histMatches ? `Updated to ${date(comp.to)}`
                 : `${num(comp.matches)} matches with ball-by-ball data, ${date(comp.from)} to ${date(comp.to)}`}
           </p>
         </div>

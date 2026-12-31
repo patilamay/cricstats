@@ -15,6 +15,10 @@ const RENAMED = {
   'Oval Invincibles': 'MI London', // The Hundred 2026
   'Northern Superchargers': 'Sunrisers Leeds', // The Hundred 2026
   'Manchester Originals': 'Manchester Super Giants', // The Hundred 2026
+  // One country, two names
+  UAE: 'United Arab Emirates',
+  'United States': 'United States of America',
+  Swaziland: 'Eswatini',
 };
 
 export const teamNow = (name) => RENAMED[name] || name;

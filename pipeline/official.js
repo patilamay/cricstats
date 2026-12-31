@@ -80,7 +80,12 @@ const RULES = {
 const inPeriod = (periods, date) => (typeof periods === 'string' ? date >= periods
   : (periods || []).some(([from, to]) => date >= from && (!to || date <= to)));
 
-export function isOfficial(comp, { date, teams }) {
+export function isOfficial(comp, { date, teams, result, toss, article }) {
+  // "India A won by 8 wickets": second elevens carry the same flags but their matches aren't internationals,
+  // and nor are warm-up games.
+  if (/\bA (women )?won\b/.test(`${result || ''} ${toss || ''}`) || /rising stars|warm[- ]?up/i.test(article || '')) return false;
+  // A Test side playing "Zimbabwe XI" or a tour side called "the Australians" is a tour game.
+  if (!teams.some((t) => / XI$/.test(t)) && /\bXI\b|\bBoard\b|President|Rest of|\b(Australians|New Zealanders|South Africans|Indians|Pakistanis|Sri Lankans|Bangladeshis|Zimbabweans)\b/.test(`${result || ''} ${toss || ''}`)) return false;
   const [table, everyoneFrom] = RULES[comp] || [];
   if (!table || (everyoneFrom && date >= everyoneFrom)) return true;
   return teams.every((t) => inPeriod(table[t], date));

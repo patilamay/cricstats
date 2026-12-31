@@ -24,6 +24,8 @@ import { prepare } from './cricsheet.js';
 import { parseMatch } from './parse.js';
 import { CompetitionAggregator } from './aggregate.js';
 import { buildLeaders } from './leaders.js';
+import { teamNow } from './teams.js';
+import { withCareerBests } from './career-bests.js';
 import { writeResultYears } from './results-index.js';
 import { commonsPath, fetchWikiCareers, parseRegister, photoCredits } from './wiki.js';
 import { WIKI_FORMAT, asWomen, combine } from './careers.js';
@@ -33,6 +35,7 @@ import { mergeHistory } from './history-merge.js';
 import { ranks } from './ranks.js';
 import { idSplitter } from './shared-ids.js';
 import { FULL, byCountry, gems, inForm } from './spotlight.js';
+import { spareIds } from './one-each.js';
 import { acrossFormats, feats } from './feats.js';
 import { PlayerForm, WHOLE_LEAGUES } from './player-form.js';
 
@@ -74,10 +77,12 @@ function sourceDir(comp) {
   return dir;
 }
 
-function summary(m, compId) {
+function summary(m, compId, league) {
   return {
     id: m.id,
     c: compId,
+    sn: league ? m.season : undefined, // tells one season of a league from the next, see series.js
+    mn: m.matchNumber || undefined, // shows when a series has matches we don't, see series.js
     date: m.date,
     teams: m.teams,
     venue: m.venue,
@@ -130,7 +135,9 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
 
   // Attach each Wikipedia player to a Cricsheet id, or give them their own id.
   const byPlayer = new Map(); // site player id -> wiki entry
+  const spare = spareIds(wiki, register, people);
   for (const [cid, w] of wiki) {
+    if (spare.has(cid)) continue;
     const csId = register.get(cid);
     const id = csId && people.has(csId) ? csId : `w${cid}`;
     if (byPlayer.has(id)) continue;
@@ -158,7 +165,7 @@ async function addWikipediaCareers({ confirmed, compData, people, leaders, compM
       src[career.src] += 1;
       const name = w ? wikiName(w) : csRow.n;
       // When Wikipedia supplies most of a career (e.g. matches Cricsheet withholds), lead with the player's country.
-      const country = w && w.country && w.country.length < 40 ? w.country : null;
+      const country = w && w.country && w.country.length < 40 ? teamNow(w.country) : null;
       const csTeams = csRow ? csRow.t : [];
       const teams = country && (career.src !== 'c' || !csTeams.length) ? [country, ...csTeams.filter((t) => t !== country)] : csTeams;
       table.push({ id, n: name, t: teams, ...career });
@@ -262,7 +269,7 @@ async function main() {
       agg.add(m);
       form.add(m, comp.id);
       if (exporter) { exporter.match(raw, m, comp.id); await exporter.drain(); }
-      const s = summary(m, comp.id);
+      const s = summary(m, comp.id, comp.group === 'Leagues');
       compSummaries.push(s);
       allSummaries.push(s);
       fs.writeFileSync(path.join(scratch, `${m.id}.json`), JSON.stringify({ ...m, c: comp.id, players: undefined, names: Object.fromEntries(m.players.map((p) => [p.name, p.id])) }));
@@ -466,6 +473,13 @@ async function main() {
       const ph = r.id && people.get(r.id) && people.get(r.id).photo;
       if (ph) r.ph = ph.f;
     }
+  }
+  // Career bests from matches we don't have join the records.
+  for (const c of compMeta.filter((x) => x.histMatches)) {
+    const file = path.join(tmpOut, 'comp', c.id, 'records.json');
+    const records = withCareerBests(readJson(file), readJson(path.join(tmpOut, 'alltime', `${c.id}.json`)));
+    for (const key of ['highestScores', 'bestFigures']) fullNames(records[key], full, 'name');
+    writeJson(file, records);
   }
   writeJson(path.join(tmpOut, 'leaders.json'), leaders);
   writeJson(path.join(tmpOut, 'meta.json'), {
