@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { score } from '../format.js';
 import { counted, seriesName } from '../seo.js';
@@ -110,28 +110,39 @@ export function SeriesScore({ s, matches, className }) {
 
 const PER_SERIES = 3;
 
-// One series: its name, format and score on top, then its newest matches (tagged when formats are mixed).
+// One series: its name, format and score on top, which open and close its newest matches (tagged when formats are mixed).
 // s: its record in results/series.json, when there is one.
-function SeriesGroup({ group, s, compById }) {
+function SeriesGroup({ group, s, compById, startOpen }) {
+  const [open, setOpen] = useState(startOpen);
   const [all, setAll] = useState(false);
+  const id = useId();
   const comps = s ? s.c : [...new Set(group.matches.map((m) => m.c))];
   const rows = all ? group.matches : group.matches.slice(0, PER_SERIES);
   const total = Math.max(s ? s.m : 0, group.matches.length);
   const name = s ? seriesName(s) : group.name;
   return (
-    <section className="sg">
-      <header className="sg-head">
-        <h3>{s ? <Link to={`/series/${s.id}`}>{name}</Link> : name}</h3>
-        {comps.length === 1 && <CompTag comp={compById[comps[0]]} />}
-        {s && <SeriesScore s={s} matches={group.matches} className="sg-score" />}
-      </header>
-      <ResultBox matches={rows} compOf={(m) => (comps.length > 1 ? compById[m.c] : null)} showSeries={false} />
-      {total > rows.length && (s
-        ? <Link to={`/series/${s.id}`} className="sg-more" aria-label={`All matches: ${name}`}>{counted(s) ? `All ${total} matches` : 'All matches'}</Link>
-        : <button type="button" className="sg-more" onClick={() => setAll(true)}>All {total} matches</button>)}
+    <section className={`sg${open ? ' open' : ''}`}>
+      <h3>
+        <button type="button" className="sg-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <span className="sg-name">{name}{comps.length === 1 && <>{' '}<CompTag comp={compById[comps[0]]} /></>}</span>
+          {s && <SeriesScore s={s} matches={group.matches} className="sg-score" />}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </h3>
+      <div id={id} hidden={!open}>
+        {open && (
+          <>
+            <ResultBox matches={rows} compOf={(m) => (comps.length > 1 ? compById[m.c] : null)} showSeries={false} />
+            {s ? <Link to={`/series/${s.id}`} className="sg-more" aria-label={`Series page: ${name}`}>{total > rows.length ? (counted(s) ? `All ${total} matches` : 'All matches') : 'Series page'}</Link>
+              : total > rows.length && <button type="button" className="sg-more" onClick={() => setAll(true)}>All {total} matches</button>}
+          </>
+        )}
+      </div>
     </section>
   );
 }
+
+const START_OPEN = 3; // the series that played last
 
 // groups: from bySeries(). series: results/series.json, or null.
 export function SeriesGroups({ groups, series, compById }) {
@@ -139,7 +150,7 @@ export function SeriesGroups({ groups, series, compById }) {
   return groups.map((group, i) => (
     <Fragment key={group.key}>
       {(!i || groups[i - 1].month !== group.month) && <h2 className="res-day" id={`mon-${group.month}`}>{monthLabel(group.month)}</h2>}
-      <SeriesGroup group={group} s={byId.get(group.sid)} compById={compById} />
+      <SeriesGroup group={group} s={byId.get(group.sid)} compById={compById} startOpen={i < START_OPEN} />
     </Fragment>
   ));
 }
