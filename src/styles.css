@@ -765,7 +765,7 @@ h1 .flag, h2 .flag { width: 1em; height: 0.75em; vertical-align: 0.02em; }
 .res-team.won .res-score { color: var(--teal-ink); }
 .res-result { grid-area: result; align-self: end; min-width: 0; font-size: 0.92rem; font-weight: 500; color: var(--ink); text-decoration: none; }
 .res-result::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the scorecard */
-.res-item:hover .res-result { color: var(--coral-ink); }
+.res-item:hover .res-result { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .res-result:focus-visible { outline: none; }
 .res-result:focus-visible::after { outline: 2px solid var(--coral); outline-offset: -2px; }
 a.res-series { position: relative; z-index: 1; }
