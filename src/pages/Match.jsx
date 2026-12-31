@@ -70,10 +70,17 @@ function Innings({ inn, ballsOnly }) {
   );
 }
 
+// Top performers of one innings: names on the left, figures lined up on the right.
+const Perf = ({ label, rows }) => (
+  <div>
+    <h3>{label}</h3>
+    <ul>{rows.map((r, i) => <li key={i}><PlayerLink id={r.id} name={r.name} /><span>{r.fig}</span></li>)}</ul>
+  </div>
+);
+
 // Matches without ball-by-ball data: a summary scorecard from Wikipedia (innings totals and top
 // performers), or the full scorecard where Wikipedia records one.
 function HistoryMatch({ m }) {
-  const perf = (b) => <><PlayerLink id={b.id} name={b.name} /> {b.runs}{b.no ? '*' : ''}{b.balls != null ? <span className="muted"> ({b.balls})</span> : null}</>;
   // m.rev: the exact version used, for articles that no longer have the scorecard
   const wikiUrl = m.rev ? `https://en.wikipedia.org/w/index.php?oldid=${m.rev}` : m.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(m.article.replace(/ /g, '_'))}` : null;
   return (
@@ -124,10 +131,12 @@ function HistoryMatch({ m }) {
                 <span className="summary-team"><Team name={inn.team} /></span>
                 <span className="summary-score">{inn.total}{inn.overs ? <span className="muted"> ({inn.overs} ov)</span> : null}</span>
               </div>
-              <div className="summary-perf">
-                {inn.bat.length > 0 && <p><span className="perf-label">Top scorers</span> <span>{inn.bat.map((b, i) => <span key={i} className="perf">{perf(b)}</span>)}</span></p>}
-                {inn.bowl.length > 0 && <p><span className="perf-label">Top bowling</span> <span>{inn.bowl.map((w, i) => <span key={i} className="perf"><PlayerLink id={w.id} name={w.name} /> {w.w}/{w.r}</span>)}</span></p>}
-              </div>
+              {(inn.bat.length > 0 || inn.bowl.length > 0) && (
+                <div className="summary-perf">
+                  {inn.bat.length > 0 && <Perf label="Top scorers" rows={inn.bat.map((b) => ({ ...b, fig: <><b>{b.runs}{b.no ? '*' : ''}</b>{b.balls != null && <span className="muted"> ({b.balls})</span>}</> }))} />}
+                  {inn.bowl.length > 0 && <Perf label="Top bowling" rows={inn.bowl.map((w) => ({ ...w, fig: <b>{w.w}/{w.r}</b> }))} />}
+                </div>
+              )}
             </div>
           ))}
         </section>
@@ -135,7 +144,7 @@ function HistoryMatch({ m }) {
 
       <p className="muted source-note">
         {m.full ? 'Full scorecard' : 'Summary scorecard: innings totals and top performers'} from{' '}
-        {wikiUrl ? <a href={wikiUrl}>Wikipedia</a> : 'Wikipedia'} (CC BY-SA 4.0). Ball-by-ball records don't exist for this match.
+        {wikiUrl ? <a href={wikiUrl}>Wikipedia</a> : 'Wikipedia'} (CC BY-SA 4.0). We don't have ball-by-ball records for this match.
         {m.cricinfo && <> <a href={cricinfo(m.cricinfo)}>Full scorecard on ESPNcricinfo</a></>}
       </p>
     </div>
