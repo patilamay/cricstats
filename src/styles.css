@@ -1039,14 +1039,20 @@ details.ask-fine p { margin: 0.5rem 0 0; line-height: 1.5; }
 .team-badge { display: grid; place-items: center; min-width: 2.6rem; height: 1.35rem; padding: 0 0.35rem; border-radius: 5px; background: var(--surface-2); color: var(--ink); font: 700 0.75rem/1 var(--body); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
 .form-vs .flag { margin: 0; width: 1.3rem; height: 0.98rem; }
 @media (max-width: 719px) {
-  .kit-head { grid-template-columns: minmax(0, 1fr); }
-  .kit-photo { min-height: 0; height: 15rem; }
-  .kit-trim { grid-template: repeat(3, 5px) / 1fr; }
-  .kit-body { padding: 1.35rem 1.25rem 1.1rem; }
+  /* Photo beside the name: in a box as wide as the screen, tall photos showed only the top of the head. */
+  .kit-head { grid-template-columns: 8.5rem 6px minmax(0, 1fr); }
+  .kit-head > .kit-photo { grid-row: span 2; min-height: 10.5rem; }
+  .kit-head > .kit-trim { grid-row: span 2; }
+  .kit-body { display: contents; }
+  .kit-body h1 { align-self: end; margin: 0; padding: 0.9rem 0.9rem 0.35rem; font-size: 1.45rem; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .kit-teams { align-self: start; padding: 0 0.9rem 0.9rem; font-size: 0.92rem; }
+  .kit-teams .team-flagged { display: inline; }
+  .kit-body .kit-act { grid-column: 1 / -1; margin: 0; padding: 0.7rem 1.1rem 1rem; }
   .kit-all { grid-template-columns: minmax(0, 1fr); padding: 1rem 1.25rem 1.2rem; }
   .kit-all div { grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.6rem; } .kit-all { font-size: 0.92rem; gap: 0.3rem; line-height: 1.45; }
-  .kit-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1rem; margin-top: 1.25rem; }
-  .kit-totals dd { font-size: 1.7rem; }
+  .kit-totals { grid-column: 1 / -1; justify-content: space-between; gap: 0.5rem; margin: 0; padding: 0.9rem 1.1rem 0.2rem; border-top: 1px solid rgb(255 255 255 / 0.18); }
+  .kit-totals dt { font-size: 0.85rem; }
+  .kit-totals dd { font-size: 1.35rem; }
   .cc-card { padding: 1.1rem 1rem 1rem; }
   .form-plot b { font-size: 0.82rem; }
   /* long bowling figures break after the slash rather than run into the next one */
@@ -1060,6 +1066,11 @@ details.ask-fine p { margin: 0.5rem 0 0; line-height: 1.5; }
   .cc-filters > * > span { width: 4.2rem; }
   .cc-select { flex: 1; }
   .cc-select select { font-size: 1rem; }
+}
+@media (max-width: 359px) {
+  .kit-head { grid-template-columns: 7rem 6px minmax(0, 1fr); }
+  .kit-body h1 { padding-inline: 0.75rem; font-size: 1.2rem; }
+  .kit-teams { padding-inline: 0.75rem; }
 }
 .career-group + .career-group { margin-top: 1.4rem; }
 .career-group h3 { margin: 0 0 0.45rem; font-size: 1.05rem; }
@@ -1107,7 +1118,7 @@ table.data tr.row-on td.sorted { font-weight: 700; color: var(--teal-ink); }
 .compare-table td:first-child i { margin-left: auto; } .compare-table td:last-child i { border-radius: 0 5px 5px 0; }
 .compare-table .win { font-weight: 700; color: var(--ink); } .compare-table .win i { background: var(--cc-top); }
 @media (max-width: 719px) {
-  .vs-side, .vs-side:last-child { grid-template: 9rem 12px auto / minmax(0, 1fr); align-content: start; }
+  .vs-side, .vs-side:last-child { grid-template: 13rem 12px auto / minmax(0, 1fr); align-content: start; }
   .vs-side:last-child > .kit-photo { order: 1; border-left: 1px solid rgb(255 255 255 / 0.18); } .vs-side:last-child > .vs-name { order: 3; text-align: left; align-items: flex-start; }
   .vs .kit-photo { min-height: 0; } .vs-trim { grid-template: repeat(3, 4px) / 1fr; }
   .vs-name { padding: 0.75rem 0.85rem 0.9rem; justify-content: flex-start; } .vs-name h3 { font-size: clamp(0.88rem, 4.4vw, 1.15rem); } .vs-name p { font-size: 0.92rem; }
