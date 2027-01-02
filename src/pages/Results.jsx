@@ -87,11 +87,11 @@ export default function Results({ grouped = true }) {
   const { data: series, error: seriesError } = useData(grouped ? 'results/series.json' : null);
   const rows = useMemo(() => (grouped ? bySeries(shown) : shown), [grouped, shown]); // series, or matches
 
-  // With a team filter there may be only a handful of matches per year: keep loading older years
-  // (up to a few at a time) until there's a screenful, so "India" doesn't look empty early in a year.
+  // In January, or with a team filter, there may be only a handful of matches so far this year: keep loading
+  // older years (up to a few at a time) until there's a screenful, so the page doesn't look empty.
   useEffect(() => {
-    if (matches && team && !y && olderYear && shown.length < 30 && extra < 6) setExtra((e) => e + 1);
-  }, [matches, team, y, olderYear, shown.length, extra]);
+    if (matches && !y && olderYear && shown.length < 30 && extra < 6) setExtra((e) => e + 1);
+  }, [matches, y, olderYear, shown.length, extra]);
 
   const visible = rows.slice(0, limit);
   const months = [];
