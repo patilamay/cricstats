@@ -7,10 +7,12 @@ import { completeSeasons, isComplete, statsSeo, statsTabs } from '../seo.js';
 import { useSeo } from '../useSeo.js';
 import { LISTS, listTitle } from '../lists.js';
 import { useNarrow } from '../useNarrow.js';
+import FiltersButton from '../components/FiltersButton.jsx';
+import { ResultList } from '../components/ResultItem.jsx';
 import DataTable from '../components/DataTable.jsx';
 import { useTabScroll } from '../useTabScroll.js';
 import CompPicker from '../components/CompPicker.jsx';
-import { PlayerLink, ResultList, Team, Teams as TeamList } from '../components/Bits.jsx';
+import { PlayerLink, Team, Teams as TeamList } from '../components/Bits.jsx';
 import Pending from '../components/Pending.jsx';
 
 // On phones: a player's main team, and how many others
@@ -276,7 +278,7 @@ function CompResults({ comp }) {
   const { data, error } = useData(`comp/${comp.id}/results.json`);
   if (error) return <Pending error>Results could not be loaded.</Pending>;
   if (!data) return <Pending>Loading results…</Pending>;
-  return <ResultList matches={data} showComp={false} />;
+  return <ResultList matches={data} />;
 }
 
 const SRC_LABEL = { c: 'Ball-by-ball', w: 'Wikipedia', wc: 'Wikipedia + ball-by-ball' };
@@ -405,10 +407,7 @@ export default function Stats() {
         <div className="stats-pick">
           <CompPicker value={comp.id} onChange={(id) => navigate(`/stats/${id}`)} label="Switch competition" />
           {playerTab && (
-            <button type="button" className={`filters-btn${open ? ' on' : ''}`} aria-expanded={open} aria-controls="stats-filters" onClick={() => setOpen(!open)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
-              Filters{inUse > 0 && <b aria-label={`${inUse} in use`}>{inUse}</b>}
-            </button>
+            <FiltersButton open={open} onToggle={() => setOpen(!open)} n={inUse} controls="stats-filters" />
           )}
         </div>
       </div>
